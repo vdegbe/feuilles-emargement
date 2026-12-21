@@ -39,10 +39,10 @@
     if (!files.FE || !files.RA || !files.CSV) return "Ajoutez les trois pièces jointes FE, RA et CSV.";
     return "";
   }
-  function recipients() { return [$("gardienEmail").value.trim(),$("responsableEmail").value.trim()].filter(Boolean).join(";"); }
+  function recipients() { return [$("gardienEmail").value.trim(),$("responsableEmail").value.trim()].filter(Boolean).join(","); }
   $("prepareBtn").addEventListener("click", () => {
     const err=validate(); if(err) return setStatus("mailStatus",err,true);
-    const url="mailto:"+encodeURIComponent(recipients())+"?subject="+encodeURIComponent($("mailSubject").value)+"&body="+encodeURIComponent($("mailBody").value);
+    const url="mailto:"+recipients()+"?subject="+encodeURIComponent($("mailSubject").value)+"&body="+encodeURIComponent($("mailBody").value);
     setStatus("mailStatus","Votre messagerie va s’ouvrir. Pensez à joindre les trois fichiers manuellement et à vérifier le message avant l’envoi.");
     window.location.href=url;
   });
