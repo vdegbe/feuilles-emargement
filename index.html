@@ -24,14 +24,14 @@
   </section>
   <section class="panel" id="residence"><div class="panel-head"><div><p class="eyebrow">ÉTAPE 2</p><h2>Vérifier la résidence et les destinataires</h2><p>Aucune coordonnée n’est inventée. Complétez les informations manquantes.</p></div><span class="step-number">02</span></div>
     <div class="form-grid">
-      <label>Bailleur<select id="bailleur"><option value="">Sélectionner un bailleur</option><option>1001 Vies Habitat</option><option>Emmaüs Habitat</option><option>HÉNÉO</option><option>IRP</option><option>RLF</option><option>RIVP</option><option>TMH</option><option>SEQENS</option><option>Valophis</option><option>Autre / à confirmer</option></select></label>
+      <label>Bailleur<select id="bailleur"><option value="">Chargement des bailleurs…</option></select><small id="bailleurStatus" class="helper">Liste chargée depuis la base de données.</small></label>
       <label>Code résidence<input id="codeResidence" placeholder="Ex. : 6164_SEQENS"></label>
       <label class="wide">Nom de la résidence<input id="nomResidence" placeholder="Nom du site ou de la résidence"></label>
       <label>Gardien — nom<input id="gardienNom" placeholder="Nom et prénom"></label>
       <label>Gardien — e-mail<input id="gardienEmail" type="email" placeholder="adresse@exemple.fr"></label>
       <label>Supérieur hiérarchique — nom<input id="responsableNom" placeholder="Nom et prénom"></label>
       <label>Supérieur hiérarchique — e-mail<input id="responsableEmail" type="email" placeholder="adresse@exemple.fr"></label>
-    </div><div class="notice warning"><span class="notice-icon">!</span><div><strong>Référentiel non connecté</strong><p>Les fichiers de référence retrouvés doivent encore être structurés et importés dans une base privée. Pour l’instant, renseignez et vérifiez les contacts manuellement.</p></div></div>
+    </div><div class="notice warning"><span class="notice-icon">!</span><div><strong>Référentiel en cours de connexion</strong><p>La liste des bailleurs est chargée depuis Supabase. Les résidences et contacts seront recherchés dans le référentiel après leur importation et validation.</p></div></div>
   </section>
   <section class="panel" id="courriel"><div class="panel-head"><div><p class="eyebrow">ÉTAPE 3</p><h2>Préparer le courriel</h2><p>Vérifiez le message et les destinataires avant d’ouvrir votre messagerie.</p></div><span class="step-number">03</span></div>
     <label>Objet<input id="mailSubject" value="Transmission des feuilles d’émargement – Campagne de désinsectisation – 2ème semestre 2026"></label>
