@@ -1,0 +1,23 @@
+# Dépendances et fichiers système
+node_modules/
+.DS_Store
+Thumbs.db
+
+# Configuration locale et secrets
+.env
+.env.*
+!.env.example
+
+# Documents et données réels de l'entreprise
+data/
+uploads/
+documents/
+*.pdf
+*.csv
+*.xlsx
+*.xls
+
+# Fichiers temporaires
+*.log
+.cache/
+.netlify/
