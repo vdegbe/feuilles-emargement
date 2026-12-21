@@ -1,0 +1,4 @@
+[build]
+  publish = "."
+
+# Les fonctions Netlify seront configurées ici lorsque le backend sera ajouté.
