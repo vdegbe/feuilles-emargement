@@ -2,6 +2,32 @@
   const $ = (id) => document.getElementById(id);
   const fields = ["bailleur","codeResidence","nomResidence","gardienNom","gardienEmail","responsableNom","responsableEmail","mailSubject","mailBody"];
   const files = {FE:null,RA:null,CSV:null};
+  async function loadBailleurs() {
+    const select = $("bailleur");
+    const status = $("bailleurStatus");
+    const client = window.feSupabase;
+    const fallback = ["1001 Vies Habitat","Emmaüs Habitat","HÉNÉO","IRP","RLF","RIVP","TMH","SEQENS","Valophis"];
+    if (!client) {
+      select.innerHTML = '<option value="">Base indisponible</option>';
+      if (status) status.textContent = "Connexion à Supabase indisponible.";
+      return;
+    }
+    const { data, error } = await client.from("bailleurs").select("id,nom").eq("actif", true).order("nom");
+    select.innerHTML = '<option value="">Sélectionner un bailleur</option>';
+    if (error) {
+      select.innerHTML += fallback.map(n => '<option value="'+escapeHtml(n)+'">'+escapeHtml(n)+'</option>').join("");
+      if (status) status.textContent = "Impossible de lire la liste Supabase. Liste indicative affichée ; vérifiez la connexion.";
+      return;
+    }
+    if (!data || data.length === 0) {
+      select.innerHTML += fallback.map(n => '<option value="'+escapeHtml(n)+'">'+escapeHtml(n)+'</option>').join("");
+      if (status) status.textContent = "Aucun bailleur enregistré. Exécutez le script d'initialisation fourni dans le dépôt GitHub.";
+      return;
+    }
+    select.innerHTML += data.map(b => '<option value="'+escapeHtml(b.id)+'" data-name="'+escapeHtml(b.nom)+'">'+escapeHtml(b.nom)+'</option>').join("");
+    if (status) status.textContent = data.length + " bailleur(s) chargé(s) depuis Supabase.";
+  }
+
   const historyKey = "feuilles-emargement-history-v1";
   const history = () => { try { return JSON.parse(localStorage.getItem(historyKey) || "[]"); } catch { return []; } };
   const setStatus = (id, message, error=false) => { const el=$(id); el.textContent=message; el.classList.toggle("error",error); };
@@ -58,4 +84,5 @@
   }
   document.querySelectorAll(".steps a").forEach(a=>a.addEventListener("click",()=>{}));
   renderHistory(); updateAttachments();
+  loadBailleurs();
 })();
