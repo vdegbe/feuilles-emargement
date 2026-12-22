@@ -128,7 +128,7 @@
     const alternativeBoundary="----FE-ALT-"+crypto.randomUUID().replace(/-/g,"");
     const plainBody=$("mailBody").value.replace(/\r?\n/g,"\r\n");
     const htmlBody='<!doctype html><html><head><meta charset="UTF-8"></head><body style="font-family:Arial,Helvetica,sans-serif;font-size:11pt;color:#222;line-height:1.5;"><div>'+escapeHtml($("mailBody").value).replace(/\r?\n/g,"<br>")+'</div></body></html>';
-    const parts=["From: contact@bhp3d.fr","Reply-To: contact@bhp3d.fr","To: "+matchData.guardian.email,"Cc: "+matchData.manager.email,"Bcc: cbelo@bhp3d.fr","Subject: "+encodedHeader($("mailSubject").value.trim()),
+    const parts=["X-Unsent: 1","From: contact@bhp3d.fr","Reply-To: contact@bhp3d.fr","To: "+matchData.guardian.email,"Cc: "+matchData.manager.email,"Bcc: cbelo@bhp3d.fr","Subject: "+encodedHeader($("mailSubject").value.trim()),
       "MIME-Version: 1.0",'Content-Type: multipart/mixed; boundary="'+boundary+'"',"","--"+boundary,
       'Content-Type: multipart/alternative; boundary="'+alternativeBoundary+'"',"",
       "--"+alternativeBoundary,'Content-Type: text/plain; charset="UTF-8"',"Content-Transfer-Encoding: 8bit","",plainBody,"",
