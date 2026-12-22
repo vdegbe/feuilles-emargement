@@ -16,6 +16,7 @@
     loginScreen.hidden = true;
     appShell.hidden = false;
     document.getElementById("currentUserLabel").textContent = email || "Utilisateur connecté";
+    window.dispatchEvent(new Event("fe-auth-ready"));
   };
   async function checkSession(session) {
     if (!session) return showLogin();
