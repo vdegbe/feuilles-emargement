@@ -14,12 +14,12 @@
   <section class="welcome"><div><p class="eyebrow">ESPACE DE GESTION</p><h1>Préparer une transmission</h1><p class="welcome-text">Déposez les PDF FE et RA. Le code site à quatre chiffres permet de retrouver automatiquement le gardien et son référent/MP dans Supabase.</p></div><div class="welcome-icon" aria-hidden="true">✉</div></section>
   <section class="stats"><div class="stat"><strong id="statFiles">0/3</strong><span>Documents ajoutés</span></div><div class="stat"><strong id="statHistory">0</strong><span>Dossiers préparés sur cet appareil</span></div><div class="stat"><strong>Manuel</strong><span>Validation avant envoi</span></div></section>
   <nav class="steps"><a href="#importer">1. Importer</a><a href="#residence">2. Résidence & contacts</a><a href="#courriel">3. Courriel</a><a href="#historique">4. Historique</a></nav>
-  <section class="panel" id="importer"><div class="panel-head"><div><p class="eyebrow">ÉTAPE 1</p><h2>Importer les documents du jour</h2><p>Ajoutez les deux PDF et le fichier Excel correspondant au même site.</p></div><span class="step-number">01</span></div>
+  <section class="panel" id="importer"><div class="panel-head"><div><p class="eyebrow">ÉTAPE 1</p><h2>Importer les documents du jour</h2><p>Ajoutez les deux PDF et le fichier Excel ou CSV correspondant au même site.</p></div><span class="step-number">01</span></div>
     <div class="upload-grid">
       <label class="upload-card"><span class="upload-icon">PDF</span><strong>FE — Feuille d’émargement</strong><small>Format PDF</small><input id="fileFE" type="file" accept=".pdf,application/pdf"><span class="file-name" id="nameFE">Aucun fichier sélectionné</span></label>
       <label class="upload-card"><span class="upload-icon">PDF</span><strong>RA — Rapport global</strong><small>Format PDF</small><input id="fileRA" type="file" accept=".pdf,application/pdf"><span class="file-name" id="nameRA">Aucun fichier sélectionné</span></label>
-      <label class="upload-card"><span class="upload-icon">XLS</span><strong>Fichier Excel</strong><small>Formats .xlsx ou .xls — obligatoire</small><input id="fileCSV" type="file" accept=".xlsx,.xls,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel"><span class="file-name" id="nameCSV">Aucun fichier sélectionné</span></label>
-    </div><p class="helper">Les PDF servent à identifier le code site. Le brouillon Outlook contiendra les deux PDF FE et RA ainsi que le fichier Excel.</p>
+      <label class="upload-card"><span class="upload-icon">XLS</span><strong>Fichier Excel ou CSV</strong><small>Formats .xlsx, .xls ou .csv — obligatoire</small><input id="fileCSV" type="file" accept=".xlsx,.xls,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv,application/csv"><span class="file-name" id="nameCSV">Aucun fichier sélectionné</span></label>
+    </div><p class="helper">Les PDF servent à identifier le code site. Le brouillon Outlook contiendra les deux PDF FE et RA ainsi que le fichier Excel ou CSV.</p>
     <div class="actions"><button class="btn btn-primary" id="analyzeBtn" type="button">Lire les codes site et rechercher les contacts</button><span id="fileStatus" class="inline-status" role="status">En attente des 3 documents.</span></div>
   </section>
   <section class="panel" id="residence"><div class="panel-head"><div><p class="eyebrow">ÉTAPE 2</p><h2>Gardien et référent / MP retrouvés automatiquement</h2><p>Le code extrait des deux PDF est recherché dans Supabase. En cas de doute, aucun destinataire ne sera sélectionné automatiquement.</p></div><span class="step-number">02</span></div>
@@ -42,7 +42,7 @@ Veuillez trouver en pièces jointes la feuille d’émargement (FE) ainsi que le
 Vous en souhaitant bonne réception et bonne journée.
 
 Bien cordialement,</textarea></label>
-    <div class="attachment-summary"><strong>Pièces jointes à prévoir</strong><ul id="attachmentList"><li>FE : non sélectionné</li><li>RA : non sélectionné</li><li>CSV : non sélectionné</li></ul></div>
+    <div class="attachment-summary"><strong>Pièces jointes à prévoir</strong><ul id="attachmentList"><li>FE : non sélectionné</li><li>RA : non sélectionné</li><li>Excel / CSV : non sélectionné</li></ul></div>
     <div class="notice"><span class="notice-icon">i</span><div><strong>Brouillon Outlook avec pièces jointes</strong><p>L’application télécharge un fichier .eml contenant les destinataires, le message et les PDF. Ouvrez ce fichier avec Outlook, vérifiez le brouillon puis envoyez-le manuellement. Aucun e-mail n’est envoyé automatiquement.</p></div></div>
     <div class="actions"><button class="btn btn-primary" id="prepareBtn" type="button">Télécharger le brouillon Outlook avec FE + RA</button><button class="btn btn-secondary" id="saveBtn" type="button">Enregistrer la préparation</button></div><p id="mailStatus" class="inline-status" role="status"></p>
   </section>
