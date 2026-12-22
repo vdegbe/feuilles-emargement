@@ -386,8 +386,6 @@
   });
   // Recharge les listes après restauration/ouverture de la session Supabase.
   window.addEventListener("fe-auth-ready",()=>{loadBailleurs();loadRosterBailleurs();});
-  // Recharge les listes après restauration/ouverture de la session Supabase.
-  window.addEventListener("fe-auth-ready",()=>{loadBailleurs();loadRosterBailleurs();});
   loadRosterBailleurs();
-\n  renderFiles();renderHistory();loadBailleurs();
+  renderFiles();renderHistory();loadBailleurs();
 })();
