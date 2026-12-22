@@ -174,7 +174,7 @@
     const alternativeBoundary="----FE-ALT-"+crypto.randomUUID().replace(/-/g,"");
     const plainBody=$("mailBody").value.replace(/\r?\n/g,"\r\n");
     const htmlBody='<!doctype html><html><head><meta charset="UTF-8"></head><body style="font-family:Arial,Helvetica,sans-serif;font-size:11pt;color:#222;line-height:1.5;"><div>'+escapeHtml($("mailBody").value).replace(/\r?\n/g,"<br>")+'</div></body></html>';
-    const parts=["X-Unsent: 1","From: contact@bhp3d.fr","Reply-To: contact@bhp3d.fr","To: "+$("gardienEmail").value.split(/[;,\\s]+/).filter(validEmail).join(", "),"Cc: "+$("responsableEmail").value.split(/[;,\\s]+/).filter(validEmail).join(", "),"Bcc: cbelo@bhp3d.fr","Subject: "+encodedHeader($("mailSubject").value.trim()),
+    const parts=["X-Unsent: 1","From: contact@bhp3d.fr","Reply-To: contact@bhp3d.fr","To: "+$("gardienEmail").value.split(/[;,\s]+/).filter(validEmail).join(", "),"Cc: "+$("responsableEmail").value.split(/[;,\s]+/).filter(validEmail).join(", "),"Bcc: cbelo@bhp3d.fr","Subject: "+encodedHeader($("mailSubject").value.trim()),
       "MIME-Version: 1.0",'Content-Type: multipart/mixed; boundary="'+boundary+'"',"","--"+boundary,
       'Content-Type: multipart/alternative; boundary="'+alternativeBoundary+'"',"",
       "--"+alternativeBoundary,'Content-Type: text/plain; charset="UTF-8"',"Content-Transfer-Encoding: 8bit","",plainBody,"",
@@ -194,7 +194,7 @@
   $("prepareBtn")?.addEventListener("click",async()=>{
     if(!analysisReady||!matchData)return status("mailStatus","Analysez d’abord les deux PDF et confirmez les destinataires.",true);
     if(!picked.FE||!picked.RA||!picked.CSV)return status("mailStatus","Les trois pièces jointes sont obligatoires : FE, RA et fichier Excel ou CSV.",true);
-    const guardianEmails=$("gardienEmail").value.split(/[;,\\s]+/).filter(Boolean), managerEmails=$("responsableEmail").value.split(/[;,\\s]+/).filter(Boolean);
+    const guardianEmails=$("gardienEmail").value.split(/[;,\s]+/).filter(Boolean), managerEmails=$("responsableEmail").value.split(/[;,\s]+/).filter(Boolean);
     if(!guardianEmails.length||guardianEmails.some(x=>!validEmail(x)))return status("mailStatus","Saisissez une ou plusieurs adresses e-mail valides pour les gardiens.",true);
     if(managerEmails.some(x=>!validEmail(x)))return status("mailStatus","Une adresse e-mail du référent/MP n’est pas valide. Corrigez-la ou laissez le champ vide.",true);
     $("prepareBtn").disabled=true;status("mailStatus","Création du fichier de brouillon Outlook avec les pièces jointes…");
