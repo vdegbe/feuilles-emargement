@@ -45,14 +45,21 @@
     }
     return pages.join("\n");
   }
-  // Les zéros initiaux ne changent pas l’identité du code site : 006 = 6.
+  // Conserver les zéros initiaux : certains bailleurs utilisent des codes sur 4 chiffres (ex. 0404).
   function normalizeSiteCode(value){
-    const digits=String(value??"").trim();
-    return digits.replace(/^0+(?=\d)/,"");
+    return String(value??"").trim();
   }
-  function siteCodeVariants(value){
-    const normalized=normalizeSiteCode(value);
-    return [...new Set([String(value??"").trim(),normalized,normalized.padStart(3,"0")])].filter(Boolean);
+  function siteCodeVariants(value,bailleurName){
+    const raw=normalizeSiteCode(value);
+    const variants=[raw];
+    // Recherche exacte et variante sur 4 chiffres, sans retirer les zéros déjà présents.
+    if(/^\\d{1,4}$/.test(raw))variants.push(raw.padStart(4,"0"));
+    // RLF stocke ses codes avec le suffixe _RLF (ex. 9948_RLF).
+    const normalizedBailleur=String(bailleurName??"").normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").trim().toUpperCase();
+    if(normalizedBailleur==="RLF"){
+      [...variants].forEach(code=>variants.push(code+"_RLF"));
+    }
+    return [...new Set(variants)].filter(Boolean);
   }
   function codesFrom(text,filename){
     const found=new Set();
@@ -88,9 +95,10 @@
     const client=window.feSupabase, bailleurId=$("bailleur")?.value;
     if(!client)throw new Error("Connexion à Supabase indisponible.");
     if(!bailleurId)throw new Error("Sélectionnez le bailleur avant de rechercher le code site. Le code seul ne permet pas d’identifier une résidence.");
+    const selectedBailleurName=$("bailleur")?.selectedOptions?.[0]?.textContent?.trim()||"";
     const {data,error}=await client.from("residences")
       .select("id,code_residence,nom,adresse,commune,bailleurs(id,nom),residence_contacts(role_contact,principal,contacts(id,nom,prenom,email,fonction))")
-      .in("code_residence",siteCodeVariants(code)).eq("bailleur_id",bailleurId).eq("actif",true);
+      .in("code_residence",siteCodeVariants(code,selectedBailleurName)).eq("bailleur_id",bailleurId).eq("actif",true);
     if(error)throw new Error("Recherche Supabase impossible : "+error.message);
     if(!data?.length)throw new Error("Le code site "+code+" n’existe pas dans le référentiel actif du bailleur sélectionné. Aucun e-mail ne sera préparé.");
     const site=data.length===1?data[0]:await chooseResidence(data,code);
