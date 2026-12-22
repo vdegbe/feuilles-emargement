@@ -74,13 +74,11 @@
     const guardians=links.filter(x=>x.role_contact==="gardien"&&x.contacts).map(x=>x.contacts);
     const managers=links.filter(x=>x.role_contact==="responsable"&&x.contacts).map(x=>x.contacts);
     const gw=guardians.filter(c=>validEmail(c.email)), mw=managers.filter(c=>validEmail(c.email));
-    if(managers.length!==1||mw.length!==1){
-      const detail=managers.length===0?"Aucun référent/MP n’est associé à ce site.":"Le site possède "+managers.length+" référent(s)/MP associé(s).";
-      throw new Error(detail+" Vérifiez les associations dans Supabase.");
-    }
+    // Le référent/MP est facultatif : si absent ou ambigu, le courriel peut partir au gardien seul.
+    const manager = managers.length===1 && mw.length===1 ? mw[0] : null;
     // Si le gardien est absent, ambigu ou sans e-mail valide, laisser l'utilisateur saisir le destinataire.
     const guardian = guardians.length===1 && gw.length===1 ? gw[0] : null;
-    return {site,guardian,manager:mw[0]};
+    return {site,guardian,manager};
   }
   async function applyManualSiteCode(){
     const code=$("codeResidence").value.trim();
@@ -98,8 +96,8 @@
       $("gardienEmail").value=guardian?.email||"";
       $("gardienEmail").readOnly=!!guardian;
       $("gardienEmail").placeholder=guardian?"Adresse retrouvée dans Supabase":"Saisissez l’adresse e-mail du gardien";
-      $("responsableNom").value=fullName(manager)+(manager.fonction?" — "+manager.fonction:"");
-      $("responsableEmail").value=manager.email;
+      $("responsableNom").value=manager?fullName(manager)+(manager.fonction?" — "+manager.fonction:""):"";
+      $("responsableEmail").value=manager?.email||"";
       const opt=[...$("bailleur").options].find(o=>o.textContent.trim()===site.bailleurs?.nom);if(opt)$("bailleur").value=opt.value;
       $("mailSubject").value="Transmission des feuilles d’émargement – "+site.code_residence+" – "+(site.bailleurs?.nom||"");
       $("mailBody").value="Bonjour"+(guardian&&fullName(guardian)?" "+fullName(guardian):"")+",\\n\\nVeuillez trouver en pièces jointes la feuille d’émargement (FE) ainsi que le rapport d’intervention global (RA) concernant le site "+(site.nom||site.code_residence)+".\\n\\nJe vous souhaite bonne réception.\\n\\nBien cordialement,";
@@ -131,8 +129,8 @@
       $("gardienEmail").value=guardian?.email||"";
       $("gardienEmail").readOnly=!!guardian;
       $("gardienEmail").placeholder=guardian?"Adresse retrouvée dans Supabase":"Saisissez l’adresse e-mail du gardien";
-      $("responsableNom").value=fullName(manager)+(manager.fonction?" — "+manager.fonction:"");
-      $("responsableEmail").value=manager.email;
+      $("responsableNom").value=manager?fullName(manager)+(manager.fonction?" — "+manager.fonction:""):"";
+      $("responsableEmail").value=manager?.email||"";
       const opt=[...$("bailleur").options].find(o=>o.textContent.trim()===site.bailleurs?.nom);if(opt)$("bailleur").value=opt.value;
       $("mailSubject").value="Transmission des feuilles d’émargement – "+site.code_residence+" – "+(site.bailleurs?.nom||"");
       $("mailBody").value="Bonjour"+(guardian&&fullName(guardian)?" "+fullName(guardian):"")+",\n\nVeuillez trouver en pièces jointes la feuille d’émargement (FE) ainsi que le rapport d’intervention global (RA) concernant le site "+(site.nom||site.code_residence)+".\n\nJe vous souhaite bonne réception.\n\nBien cordialement,";
@@ -169,8 +167,8 @@
       $("gardienEmail").value=guardian?.email||"";
       $("gardienEmail").readOnly=!!guardian;
       $("gardienEmail").placeholder=guardian?"Adresse retrouvée dans Supabase":"Saisissez l’adresse e-mail du gardien";
-      $("responsableNom").value=fullName(manager)+(manager.fonction?" — "+manager.fonction:"");
-      $("responsableEmail").value=manager.email;
+      $("responsableNom").value=manager?fullName(manager)+(manager.fonction?" — "+manager.fonction:""):"";
+      $("responsableEmail").value=manager?.email||"";
       const opt=[...$("bailleur").options].find(o=>o.textContent.trim()===site.bailleurs?.nom);if(opt)$("bailleur").value=opt.value;
       $("mailSubject").value="Transmission des feuilles d’émargement – "+site.code_residence+" – "+(site.bailleurs?.nom||"");
       $("mailBody").value="Bonjour"+(guardian&&fullName(guardian)?" "+fullName(guardian):"")+",\n\nVeuillez trouver en pièces jointes la feuille d’émargement (FE) ainsi que le rapport d’intervention global (RA) concernant le site "+(site.nom||site.code_residence)+".\n\nJe vous souhaite bonne réception.\n\nBien cordialement,";
@@ -223,7 +221,7 @@
     if(!picked.FE||!picked.RA||!picked.CSV)return status("mailStatus","Les trois pièces jointes sont obligatoires : FE, RA et fichier Excel ou CSV.",true);
     const guardianEmail=$("gardienEmail").value.trim(), managerEmail=$("responsableEmail").value.trim();
     if(!validEmail(guardianEmail))return status("mailStatus","Saisissez une adresse e-mail valide pour le gardien avant de créer le brouillon.",true);
-    if(!validEmail(managerEmail))return status("mailStatus","L’adresse e-mail du référent/MP n’est pas valide. Aucun brouillon créé.",true);
+    if(managerEmail && !validEmail(managerEmail))return status("mailStatus","L’adresse e-mail du référent/MP n’est pas valide. Corrigez-la ou laissez le champ vide.",true);
     $("prepareBtn").disabled=true;status("mailStatus","Création du fichier de brouillon Outlook avec les pièces jointes…");
     try{
       const blob=new Blob([await buildEml()],{type:"message/rfc822;charset=utf-8"});
