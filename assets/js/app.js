@@ -71,23 +71,21 @@
     el.innerHTML='<span class="notice-icon">'+(type==="success"?"✓":"!")+'</span><div><strong>'+escapeHtml(title)+'</strong><p>'+escapeHtml(detail)+'</p></div>';
   }
   async function lookupSite(code){
-    const client=window.feSupabase;
+    const client=window.feSupabase, bailleurId=$("bailleur")?.value;
     if(!client)throw new Error("Connexion à Supabase indisponible.");
+    if(!bailleurId)throw new Error("Sélectionnez le bailleur avant de rechercher le code site. Le code seul ne permet pas d’identifier une résidence.");
     const {data,error}=await client.from("residences")
       .select("id,code_residence,nom,adresse,commune,bailleurs(id,nom),residence_contacts(role_contact,principal,contacts(id,nom,prenom,email,fonction))")
-      .in("code_residence",siteCodeVariants(code)).eq("actif",true);
+      .in("code_residence",siteCodeVariants(code)).eq("bailleur_id",bailleurId).eq("actif",true);
     if(error)throw new Error("Recherche Supabase impossible : "+error.message);
-    if(!data?.length)throw new Error("Le code site "+code+" n’existe pas dans le référentiel actif. Aucun e-mail ne sera préparé.");
-    if(data.length!==1)throw new Error("Le code site "+code+" correspond à "+data.length+" fiches. Le référentiel doit être corrigé avant toute préparation.");
+    if(!data?.length)throw new Error("Le code site "+code+" n’existe pas dans le référentiel actif du bailleur sélectionné. Aucun e-mail ne sera préparé.");
+    if(data.length!==1)throw new Error("Le code site "+code+" correspond à "+data.length+" résidences chez ce bailleur. Sélection impossible automatiquement : vérifiez le référentiel avant toute préparation.");
     const site=data[0], links=site.residence_contacts||[];
-    const guardians=links.filter(x=>x.role_contact==="gardien"&&x.contacts).map(x=>x.contacts);
-    const managers=links.filter(x=>x.role_contact==="responsable"&&x.contacts).map(x=>x.contacts);
-    const gw=guardians.filter(c=>validEmail(c.email)), mw=managers.filter(c=>validEmail(c.email));
-    // Le référent/MP est facultatif : si absent ou ambigu, le courriel peut partir au gardien seul.
-    const manager = managers.length===1 && mw.length===1 ? mw[0] : null;
-    // Si le gardien est absent, ambigu ou sans e-mail valide, laisser l'utilisateur saisir le destinataire.
-    const guardian = guardians.length===1 && gw.length===1 ? gw[0] : null;
-    return {site,guardian,manager};
+    const guardians=[...new Map(links.filter(x=>x.role_contact==="gardien"&&x.contacts).map(x=>[x.contacts.id,x.contacts])).values()];
+    const managers=[...new Map(links.filter(x=>x.role_contact==="responsable"&&x.contacts).map(x=>[x.contacts.id,x.contacts])).values()];
+    const guardianEmails=[...new Set(guardians.map(c=>String(c.email||"").trim()).filter(validEmail))];
+    const managerEmails=[...new Set(managers.map(c=>String(c.email||"").trim()).filter(validEmail))];
+    return {site,guardians,managers,guardianEmails,managerEmails};
   }
   async function searchManualSiteCode(){
     const code=$("codeResidence").value.trim();
@@ -97,22 +95,22 @@
     status("fileStatus","Recherche du code site "+code+" dans Supabase…");
     try{
       const result=await lookupSite(code);matchData=result;
-      const site=result.site,guardian=result.guardian,manager=result.manager;
+      const site=result.site,guardians=result.guardians,managers=result.managers;
       $("codeResidence").value=site.code_residence;
       $("nomResidence").value=site.nom||"";
-      $("gardienNom").value=guardian?fullName(guardian):"";
-      $("gardienNom").readOnly=!!guardian;
-      $("gardienNom").placeholder=guardian?"Gardien identifié dans Supabase":"Saisissez le nom du gardien (facultatif)";
-      $("gardienEmail").value=guardian?.email||"";
-      $("gardienEmail").readOnly=!!guardian;
-      $("gardienEmail").placeholder=guardian?"Adresse retrouvée dans Supabase":"Saisissez l’adresse e-mail du gardien";
-      $("responsableNom").value=manager?fullName(manager)+(manager.fonction?" — "+manager.fonction:""):"";
-      $("responsableEmail").value=manager?.email||"";
+      $("gardienNom").value=guardians.map(fullName).filter(Boolean).join("; ");
+      $("gardienNom").readOnly=guardians.length>0;
+      $("gardienNom").placeholder=guardians.length?"Tous les gardiens retrouvés dans Supabase":"Aucun gardien retrouvé";
+      $("gardienEmail").value=result.guardianEmails.join("; ");
+      $("gardienEmail").readOnly=result.guardianEmails.length>0;
+      $("gardienEmail").placeholder=result.guardianEmails.length?"Toutes les adresses e-mail des gardiens":"Saisissez une ou plusieurs adresses e-mail";
+      $("responsableNom").value=managers.map(m=>fullName(m)+(m.fonction?" — "+m.fonction:"")).join("; ");
+      $("responsableEmail").value=result.managerEmails.join("; ");
       const opt=[...$("bailleur").options].find(o=>o.textContent.trim()===site.bailleurs?.nom);if(opt)$("bailleur").value=opt.value;
       $("mailSubject").value="Transmission des feuilles d’émargement – "+site.code_residence+" – "+(site.bailleurs?.nom||"");
-      $("mailBody").value="Bonjour"+(guardian&&fullName(guardian)?" "+fullName(guardian):"")+",\n\nVeuillez trouver en pièces jointes la feuille d’émargement (FE) ainsi que le rapport d’intervention global (RA) concernant le site "+(site.nom||site.code_residence)+".\n\nJe vous souhaite bonne réception.\n\nBien cordialement,";
+      $("mailBody").value="Bonjour"+("")+",\n\nVeuillez trouver en pièces jointes la feuille d’émargement (FE) ainsi que le rapport d’intervention global (RA) concernant le site "+(site.nom||site.code_residence)+".\n\nJe vous souhaite bonne réception.\n\nBien cordialement,";
       analysisReady=true;
-      showContactResult(guardian?"success":"warning",guardian?(manager?"Site et contacts retrouvés":"Gardien identifié — référent/MP absent"):"Site retrouvé — gardien à saisir",guardian?"Recherche réussie pour "+site.code_residence+". Gardien : "+fullName(guardian)+". Référent/MP : "+(manager?fullName(manager):"non renseigné")+".":"La résidence est retrouvée. Vous pouvez saisir manuellement le gardien et son adresse e-mail.");
+      showContactResult(result.guardianEmails.length?"success":"warning",result.guardianEmails.length?"Site et destinataires retrouvés":"Site retrouvé — gardien sans e-mail",result.guardianEmails.length?"Recherche réussie pour "+site.code_residence+". Gardiens : "+guardians.map(fullName).join(", ")+". Référents : "+(managers.map(fullName).join(", ")||"non renseigné")+".":"La résidence est retrouvée, mais aucun e-mail de gardien valide n’est renseigné. Saisissez les adresses manuellement.");
       status("fileStatus","Recherche réussie : site "+site.code_residence+" — "+(site.nom||"")+".");
       $("courriel").scrollIntoView({behavior:"smooth",block:"start"});
     }catch(error){
@@ -136,24 +134,24 @@
       if(feCodes[0]!==raCodes[0])throw new Error("Les codes site ne correspondent pas : FE = "+feCodes[0]+", RA = "+raCodes[0]+".");
       status("fileStatus","Code site "+feCodes[0]+" trouvé dans les deux PDF. Recherche du gardien et du référent/MP…");
       const result=await lookupSite(feCodes[0]);matchData=result;
-      const site=result.site,guardian=result.guardian,manager=result.manager;
+      const site=result.site,guardians=result.guardians,managers=result.managers;
       $("codeResidence").value=site.code_residence;$("nomResidence").value=site.nom||"";
-      $("gardienNom").value=guardian?fullName(guardian):"";
-      $("gardienNom").readOnly=!!guardian;
-      $("gardienNom").placeholder=guardian?"Gardien identifié dans Supabase":"Saisissez le nom du gardien (facultatif)";
-      $("gardienEmail").value=guardian?.email||"";
-      $("gardienEmail").readOnly=!!guardian;
-      $("gardienEmail").placeholder=guardian?"Adresse retrouvée dans Supabase":"Saisissez l’adresse e-mail du gardien";
-      $("responsableNom").value=manager?fullName(manager)+(manager.fonction?" — "+manager.fonction:""):"";
-      $("responsableEmail").value=manager?.email||"";
+      $("gardienNom").value=guardians.map(fullName).filter(Boolean).join("; ");
+      $("gardienNom").readOnly=guardians.length>0;
+      $("gardienNom").placeholder=guardians.length?"Tous les gardiens retrouvés dans Supabase":"Aucun gardien retrouvé";
+      $("gardienEmail").value=result.guardianEmails.join("; ");
+      $("gardienEmail").readOnly=result.guardianEmails.length>0;
+      $("gardienEmail").placeholder=result.guardianEmails.length?"Toutes les adresses e-mail des gardiens":"Saisissez une ou plusieurs adresses e-mail";
+      $("responsableNom").value=managers.map(m=>fullName(m)+(m.fonction?" — "+m.fonction:"")).join("; ");
+      $("responsableEmail").value=result.managerEmails.join("; ");
       const opt=[...$("bailleur").options].find(o=>o.textContent.trim()===site.bailleurs?.nom);if(opt)$("bailleur").value=opt.value;
       $("mailSubject").value="Transmission des feuilles d’émargement – "+site.code_residence+" – "+(site.bailleurs?.nom||"");
-      $("mailBody").value="Bonjour"+(guardian&&fullName(guardian)?" "+fullName(guardian):"")+",\n\nVeuillez trouver en pièces jointes la feuille d’émargement (FE) ainsi que le rapport d’intervention global (RA) concernant le site "+(site.nom||site.code_residence)+".\n\nJe vous souhaite bonne réception.\n\nBien cordialement,";
+      $("mailBody").value="Bonjour"+("")+",\n\nVeuillez trouver en pièces jointes la feuille d’émargement (FE) ainsi que le rapport d’intervention global (RA) concernant le site "+(site.nom||site.code_residence)+".\n\nJe vous souhaite bonne réception.\n\nBien cordialement,";
       analysisReady=true;
-      if(guardian){
-        showContactResult("success",manager?"Destinataires identifiés dans Supabase":"Gardien identifié — référent/MP absent","Site : "+(site.nom||site.code_residence)+". Gardien : "+fullName(guardian)+". Référent/MP : "+(manager?fullName(manager):"non renseigné")+".");
+      if(result.guardianEmails.length){
+        showContactResult("success","Tous les gardiens identifiés dans Supabase","Site : "+(site.nom||site.code_residence)+". Gardiens : "+guardians.map(fullName).join(", ")+". Référents / MP : "+(managers.map(fullName).join(", ")||"non renseigné")+".");
       }else{
-        showContactResult("warning","Gardien non identifié automatiquement","Le site est reconnu et le référent/MP a été retrouvé. Saisissez manuellement l’adresse e-mail du gardien dans le champ prévu, puis téléchargez le brouillon Outlook.");
+        showContactResult("warning","Aucune adresse de gardien valide","Le site est reconnu. Saisissez manuellement toutes les adresses e-mail des gardiens dans le champ prévu.");
       }
       status("fileStatus","Analyse réussie : code "+feCodes[0]+" confirmé dans le FE et le RA.");
       $("courriel").scrollIntoView({behavior:"smooth",block:"start"});
@@ -176,7 +174,7 @@
     const alternativeBoundary="----FE-ALT-"+crypto.randomUUID().replace(/-/g,"");
     const plainBody=$("mailBody").value.replace(/\r?\n/g,"\r\n");
     const htmlBody='<!doctype html><html><head><meta charset="UTF-8"></head><body style="font-family:Arial,Helvetica,sans-serif;font-size:11pt;color:#222;line-height:1.5;"><div>'+escapeHtml($("mailBody").value).replace(/\r?\n/g,"<br>")+'</div></body></html>';
-    const parts=["X-Unsent: 1","From: contact@bhp3d.fr","Reply-To: contact@bhp3d.fr","To: "+$("gardienEmail").value.trim(),"Cc: "+$("responsableEmail").value.trim(),"Bcc: cbelo@bhp3d.fr","Subject: "+encodedHeader($("mailSubject").value.trim()),
+    const parts=["X-Unsent: 1","From: contact@bhp3d.fr","Reply-To: contact@bhp3d.fr","To: "+$("gardienEmail").value.split(/[;,\\s]+/).filter(validEmail).join(", "),"Cc: "+$("responsableEmail").value.split(/[;,\\s]+/).filter(validEmail).join(", "),"Bcc: cbelo@bhp3d.fr","Subject: "+encodedHeader($("mailSubject").value.trim()),
       "MIME-Version: 1.0",'Content-Type: multipart/mixed; boundary="'+boundary+'"',"","--"+boundary,
       'Content-Type: multipart/alternative; boundary="'+alternativeBoundary+'"',"",
       "--"+alternativeBoundary,'Content-Type: text/plain; charset="UTF-8"',"Content-Transfer-Encoding: 8bit","",plainBody,"",
@@ -216,7 +214,7 @@
   }
   $("saveBtn")?.addEventListener("click",()=>{
     if(!analysisReady||!matchData)return status("mailStatus","Aucune préparation valide à enregistrer. Analysez d’abord les PDF.",true);
-    const item={date:new Date().toLocaleString("fr-FR"),code:matchData.site.code_residence,site:matchData.site.nom||"",bailleur:matchData.site.bailleurs?.nom||"",gardien:fullName(matchData.guardian),manager:fullName(matchData.manager)};
+    const item={date:new Date().toLocaleString("fr-FR"),code:matchData.site.code_residence,site:matchData.site.nom||"",bailleur:matchData.site.bailleurs?.nom||"",gardien:matchData.guardians.map(fullName).join(", "),manager:matchData.managers.map(fullName).join(", ")};
     const items=readHistory();items.unshift(item);localStorage.setItem(HISTORY_KEY,JSON.stringify(items.slice(0,50)));renderHistory();
     status("mailStatus","Préparation enregistrée dans l’historique de cet appareil.");
   });
