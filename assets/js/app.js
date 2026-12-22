@@ -125,9 +125,15 @@
   }
   async function buildEml(){
     const boundary="----FE-"+crypto.randomUUID().replace(/-/g,"");
+    const alternativeBoundary="----FE-ALT-"+crypto.randomUUID().replace(/-/g,"");
+    const plainBody=$("mailBody").value.replace(/\r?\n/g,"\r\n");
+    const htmlBody='<!doctype html><html><head><meta charset="UTF-8"></head><body style="font-family:Arial,Helvetica,sans-serif;font-size:11pt;color:#222;line-height:1.5;"><div>'+escapeHtml($("mailBody").value).replace(/\r?\n/g,"<br>")+'</div></body></html>';
     const parts=["To: "+matchData.guardian.email,"Cc: "+matchData.manager.email,"Subject: "+encodedHeader($("mailSubject").value.trim()),
       "MIME-Version: 1.0",'Content-Type: multipart/mixed; boundary="'+boundary+'"',"","--"+boundary,
-      'Content-Type: text/plain; charset="UTF-8"',"Content-Transfer-Encoding: 8bit","",$("mailBody").value.replace(/\r?\n/g,"\r\n"),""];
+      'Content-Type: multipart/alternative; boundary="'+alternativeBoundary+'"',"",
+      "--"+alternativeBoundary,'Content-Type: text/plain; charset="UTF-8"',"Content-Transfer-Encoding: 8bit","",plainBody,"",
+      "--"+alternativeBoundary,'Content-Type: text/html; charset="UTF-8"',"Content-Transfer-Encoding: 8bit","",htmlBody,"",
+      "--"+alternativeBoundary+"--",""];
     const attachments=[picked.FE,picked.RA,picked.CSV];
     for(const file of attachments){
       const bytes=new Uint8Array(await file.arrayBuffer()),filename=safeFilename(file.name);
