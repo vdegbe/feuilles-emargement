@@ -73,15 +73,13 @@
     const guardians=links.filter(x=>x.role_contact==="gardien"&&x.contacts).map(x=>x.contacts);
     const managers=links.filter(x=>x.role_contact==="responsable"&&x.contacts).map(x=>x.contacts);
     const gw=guardians.filter(c=>validEmail(c.email)), mw=managers.filter(c=>validEmail(c.email));
-    if(guardians.length!==1||gw.length!==1){
-      const detail=guardians.length===0?"Aucun gardien n’est associé à ce site.":"Le site possède "+guardians.length+" gardien(s) associé(s). Une seule correspondance avec e-mail est nécessaire.";
-      throw new Error(detail+" Vérifiez les associations dans Supabase.");
-    }
     if(managers.length!==1||mw.length!==1){
       const detail=managers.length===0?"Aucun référent/MP n’est associé à ce site.":"Le site possède "+managers.length+" référent(s)/MP associé(s).";
       throw new Error(detail+" Vérifiez les associations dans Supabase.");
     }
-    return {site,guardian:gw[0],manager:mw[0]};
+    // Si le gardien est absent, ambigu ou sans e-mail valide, laisser l'utilisateur saisir le destinataire.
+    const guardian = guardians.length===1 && gw.length===1 ? gw[0] : null;
+    return {site,guardian,manager:mw[0]};
   }
   $("analyzeBtn")?.addEventListener("click",async()=>{
     analysisReady=false;matchData=null;
@@ -99,7 +97,8 @@
       const result=await lookupSite(feCodes[0]);matchData=result;
       const site=result.site,guardian=result.guardian,manager=result.manager;
       $("codeResidence").value=site.code_residence;$("nomResidence").value=site.nom||"";
-      $("gardienNom").value=fullName(guardian);$("gardienEmail").value=guardian.email;
+      $("gardienNom").value=guardian?fullName(guardian):"";
+      $("gardienEmail").value=guardian?.email||"";
       $("responsableNom").value=fullName(manager)+(manager.fonction?" — "+manager.fonction:"");
       $("responsableEmail").value=manager.email;
       const opt=[...$("bailleur").options].find(o=>o.textContent.trim()===site.bailleurs?.nom);if(opt)$("bailleur").value=opt.value;
@@ -128,7 +127,7 @@
     const alternativeBoundary="----FE-ALT-"+crypto.randomUUID().replace(/-/g,"");
     const plainBody=$("mailBody").value.replace(/\r?\n/g,"\r\n");
     const htmlBody='<!doctype html><html><head><meta charset="UTF-8"></head><body style="font-family:Arial,Helvetica,sans-serif;font-size:11pt;color:#222;line-height:1.5;"><div>'+escapeHtml($("mailBody").value).replace(/\r?\n/g,"<br>")+'</div></body></html>';
-    const parts=["X-Unsent: 1","From: contact@bhp3d.fr","Reply-To: contact@bhp3d.fr","To: "+matchData.guardian.email,"Cc: "+matchData.manager.email,"Bcc: cbelo@bhp3d.fr","Subject: "+encodedHeader($("mailSubject").value.trim()),
+    const parts=["X-Unsent: 1","From: contact@bhp3d.fr","Reply-To: contact@bhp3d.fr","To: "+$("gardienEmail").value.trim(),"Cc: "+$("responsableEmail").value.trim(),"Bcc: cbelo@bhp3d.fr","Subject: "+encodedHeader($("mailSubject").value.trim()),
       "MIME-Version: 1.0",'Content-Type: multipart/mixed; boundary="'+boundary+'"',"","--"+boundary,
       'Content-Type: multipart/alternative; boundary="'+alternativeBoundary+'"',"",
       "--"+alternativeBoundary,'Content-Type: text/plain; charset="UTF-8"',"Content-Transfer-Encoding: 8bit","",plainBody,"",
@@ -148,7 +147,9 @@
   $("prepareBtn")?.addEventListener("click",async()=>{
     if(!analysisReady||!matchData)return status("mailStatus","Analysez d’abord les deux PDF et confirmez les destinataires.",true);
     if(!picked.FE||!picked.RA||!picked.CSV)return status("mailStatus","Les trois pièces jointes sont obligatoires : FE, RA et fichier Excel ou CSV.",true);
-    if(!validEmail(matchData.guardian.email)||!validEmail(matchData.manager.email))return status("mailStatus","Une adresse e-mail n’est pas valide. Aucun brouillon créé.",true);
+    const guardianEmail=$("gardienEmail").value.trim(), managerEmail=$("responsableEmail").value.trim();
+    if(!validEmail(guardianEmail))return status("mailStatus","Saisissez une adresse e-mail valide pour le gardien avant de créer le brouillon.",true);
+    if(!validEmail(managerEmail))return status("mailStatus","L’adresse e-mail du référent/MP n’est pas valide. Aucun brouillon créé.",true);
     $("prepareBtn").disabled=true;status("mailStatus","Création du fichier de brouillon Outlook avec les pièces jointes…");
     try{
       const blob=new Blob([await buildEml()],{type:"message/rfc822;charset=utf-8"});
