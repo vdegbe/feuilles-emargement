@@ -11,7 +11,7 @@
 <div id="appShell" hidden>
 <header class="topbar"><a class="brand" href="#" aria-label="Accueil"><span class="brand-mark">FE</span><span><strong>FEUILLES D’ÉMARGEMENT</strong><small>Gestion des campagnes de désinsectisation</small></span></a><div class="topbar-right"><span class="status-dot"></span><span id="currentUserLabel">Session sécurisée</span><button id="logoutBtn" class="logout-btn" type="button">Déconnexion</button></div></header>
 <main class="container">
-  <section class="welcome"><div><p class="eyebrow">ESPACE DE GESTION</p><h1>Préparer une transmission</h1><p class="welcome-text">Déposez les PDF FE et RA. Le code site de 1 à 6 chiffres permet de retrouver automatiquement le gardien et son référent/MP dans Supabase.</p></div><div class="welcome-icon" aria-hidden="true">✉</div></section>
+  <section class="welcome"><div><p class="eyebrow">ESPACE DE GESTION</p><h1>Préparer une transmission</h1><p class="welcome-text">Déposez les PDF FE et RA. Le bailleur doit être sélectionné : le code site est recherché uniquement dans son référentiel. Tous les gardiens sont destinataires principaux.</p></div><div class="welcome-icon" aria-hidden="true">✉</div></section>
   <section class="panel roster-panel" id="importGardiens">
     <div class="panel-head"><div><p class="eyebrow">RÉFÉRENTIEL DES CONTACTS</p><h2>Importer le fichier des gardiens</h2><p>Importez le planning Excel du bailleur. Les gardiens existants seront conservés ; seules les nouvelles informations validées seront ajoutées ou actualisées.</p></div><span class="step-number">✚</span></div>
     <div class="roster-controls">
@@ -31,18 +31,18 @@
     </div><p class="helper">Les PDF servent à identifier le code site. Le brouillon Outlook contiendra les deux PDF FE et RA ainsi que le fichier Excel ou CSV.</p>
     <div class="actions"><button class="btn btn-primary" id="analyzeBtn" type="button">Lire les codes site et rechercher les contacts</button><span id="fileStatus" class="inline-status" role="status">En attente des 3 documents.</span></div>
   </section>
-  <section class="panel" id="residence"><div class="panel-head"><div><p class="eyebrow">ÉTAPE 2</p><h2>Gardien et référent / MP retrouvés automatiquement</h2><p>Le code extrait des deux PDF est recherché dans Supabase. En cas de doute, aucun destinataire ne sera sélectionné automatiquement.</p></div><span class="step-number">02</span></div>
+  <section class="panel" id="residence"><div class="panel-head"><div><p class="eyebrow">ÉTAPE 2</p><h2>Gardiens et référents / MP retrouvés automatiquement</h2><p>Le code extrait des deux PDF est recherché uniquement chez le bailleur sélectionné. Tous les gardiens ayant un e-mail valide seront placés en destinataires principaux.</p></div><span class="step-number">02</span></div>
     <div class="form-grid">
       <label>Bailleur<select id="bailleur"><option value="">Chargement des bailleurs…</option></select><small id="bailleurStatus" class="helper">Liste chargée depuis la base de données.</small></label>
       <label>Code site (détecté ou saisi manuellement)<input id="codeResidence" inputmode="numeric" maxlength="6" pattern="[0-9]{1,6}" placeholder="Ex. : 6164, 12345 ou 123456"><button class="btn btn-secondary" id="manualSearchBtn" type="button">Rechercher ce code site</button><small class="helper">Si la lecture automatique échoue, saisissez ici le code de 1 à 6 chiffres indiqué sur vos documents, puis cliquez sur Rechercher.</small></label>
       <label class="wide">Nom de la résidence<input id="nomResidence" placeholder="Nom du site ou de la résidence"></label>
       <label>Gardien correspondant<input id="gardienNom" placeholder="Nom retrouvé dans Supabase ou saisie manuelle" readonly><small class="helper">Si le gardien n’est pas retrouvé, vous pouvez saisir son nom.</small></label>
-      <label>E-mail du gardien<input id="gardienEmail" type="email" placeholder="Adresse retrouvée dans Supabase ou saisie manuelle" readonly><small class="helper">Si son e-mail est absent, saisissez-le manuellement pour préparer le brouillon.</small></label>
+      <label>E-mail du gardien<input id="gardienEmail" type="text" placeholder="Toutes les adresses retrouvées ou saisies, séparées par ;" readonly><small class="helper">Si son e-mail est absent, saisissez-le manuellement pour préparer le brouillon.</small></label>
       <label>Référent / MP<input id="responsableNom" placeholder="Recherche en cours…" readonly></label>
-      <label>E-mail du référent / MP<input id="responsableEmail" type="text" placeholder="Adresse(s) retrouvée(s) dans Supabase" readonly></label>
+      <label>E-mail du référent / MP<input id="responsableEmail" type="text" placeholder="Toutes les adresses des référents / MP, séparées par ;" readonly></label>
     </div><div id="contactStatus" class="notice warning"><span class="notice-icon">!</span><div><strong>En attente de l’analyse des PDF</strong><p>Le gardien et son référent/MP seront recherchés à partir du code site.</p></div></div>
   </section>
-  <section class="panel" id="courriel"><div class="panel-head"><div><p class="eyebrow">ÉTAPE 3</p><h2>Préparer le courriel</h2><p>Le brouillon Outlook sera créé avec le gardien en destinataire, le référent/MP en copie et les PDF FE + RA joints.</p></div><span class="step-number">03</span></div>
+  <section class="panel" id="courriel"><div class="panel-head"><div><p class="eyebrow">ÉTAPE 3</p><h2>Préparer le courriel</h2><p>Le brouillon Outlook sera créé avec tous les gardiens en destinataires principaux, les référents / MP en copie et les PDF FE + RA joints.</p></div><span class="step-number">03</span></div>
     <label>Objet<input id="mailSubject" value="Transmission des feuilles d’émargement – Site"></label>
     <label class="message-label">Message<textarea id="mailBody" rows="8">Bonjour,
 
