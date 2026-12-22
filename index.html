@@ -25,7 +25,7 @@
   <section class="panel" id="residence"><div class="panel-head"><div><p class="eyebrow">ÉTAPE 2</p><h2>Gardien et référent / MP retrouvés automatiquement</h2><p>Le code extrait des deux PDF est recherché dans Supabase. En cas de doute, aucun destinataire ne sera sélectionné automatiquement.</p></div><span class="step-number">02</span></div>
     <div class="form-grid">
       <label>Bailleur<select id="bailleur"><option value="">Chargement des bailleurs…</option></select><small id="bailleurStatus" class="helper">Liste chargée depuis la base de données.</small></label>
-      <label>Code site extrait des PDF<input id="codeResidence" placeholder="Ex. : 6164" readonly></label>
+      <label>Code site (détecté ou saisi manuellement)<input id="codeResidence" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" placeholder="Ex. : 6164"><button class="btn btn-secondary" id="manualSearchBtn" type="button">Rechercher ce code site</button><small class="helper">Si la lecture automatique échoue, saisissez ici le code à 4 chiffres indiqué sur vos documents, puis cliquez sur Rechercher.</small></label>
       <label class="wide">Nom de la résidence<input id="nomResidence" placeholder="Nom du site ou de la résidence"></label>
       <label>Gardien correspondant<input id="gardienNom" placeholder="Nom retrouvé dans Supabase ou saisie manuelle" readonly><small class="helper">Si le gardien n’est pas retrouvé, vous pouvez saisir son nom.</small></label>
       <label>E-mail du gardien<input id="gardienEmail" type="email" placeholder="Adresse retrouvée dans Supabase ou saisie manuelle" readonly><small class="helper">Si son e-mail est absent, saisissez-le manuellement pour préparer le brouillon.</small></label>
