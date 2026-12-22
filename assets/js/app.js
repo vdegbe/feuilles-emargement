@@ -53,7 +53,7 @@
     const raw=normalizeSiteCode(value);
     const variants=[raw];
     // Recherche exacte et variante sur 4 chiffres, sans retirer les zéros déjà présents.
-    if(/^\\d{1,4}$/.test(raw))variants.push(raw.padStart(4,"0"));
+    if(raw.length<=4 && /^[0-9]+$/.test(raw))variants.push(raw.padStart(4,"0"));
     // RLF stocke ses codes avec le suffixe _RLF (ex. 9948_RLF).
     const normalizedBailleur=String(bailleurName??"").normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").trim().toUpperCase();
     if(normalizedBailleur==="RLF"){
