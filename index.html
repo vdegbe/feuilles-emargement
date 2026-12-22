@@ -4,7 +4,7 @@
   <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="description" content="Gestion des feuilles d’émargement des campagnes de désinsectisation.">
   <meta name="theme-color" content="#a71930"><title>FEUILLES D’ÉMARGEMENT</title>
-  <link rel="stylesheet" href="assets/css/styles.css"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script><script src="assets/js/auth.js" defer></script><script src="assets/js/app.js" defer></script>
+  <link rel="stylesheet" href="assets/css/styles.css"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script><script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script><script src="assets/js/auth.js" defer></script><script src="assets/js/app.js" defer></script>
 </head>
 <body>
 <section id="loginScreen" class="login-screen"><form id="loginForm" class="login-card"><div class="login-brand">FE</div><p class="eyebrow">ESPACE SÉCURISÉ</p><h1>Connexion</h1><p class="login-intro">Connectez-vous avec votre compte professionnel autorisé.</p><label>Adresse e-mail<input id="loginEmail" type="email" autocomplete="username" required placeholder="nom@entreprise.fr"></label><label>Mot de passe<input id="loginPassword" type="password" autocomplete="current-password" required placeholder="Votre mot de passe"></label><button class="btn btn-primary" type="submit">Se connecter</button><p id="loginStatus" class="inline-status" role="status"></p><small>Accès réservé aux collaborateurs autorisés.</small></form></section>
@@ -12,6 +12,15 @@
 <header class="topbar"><a class="brand" href="#" aria-label="Accueil"><span class="brand-mark">FE</span><span><strong>FEUILLES D’ÉMARGEMENT</strong><small>Gestion des campagnes de désinsectisation</small></span></a><div class="topbar-right"><span class="status-dot"></span><span id="currentUserLabel">Session sécurisée</span><button id="logoutBtn" class="logout-btn" type="button">Déconnexion</button></div></header>
 <main class="container">
   <section class="welcome"><div><p class="eyebrow">ESPACE DE GESTION</p><h1>Préparer une transmission</h1><p class="welcome-text">Déposez les PDF FE et RA. Le code site de 1 à 6 chiffres permet de retrouver automatiquement le gardien et son référent/MP dans Supabase.</p></div><div class="welcome-icon" aria-hidden="true">✉</div></section>
+  <section class="panel roster-panel" id="importGardiens">
+    <div class="panel-head"><div><p class="eyebrow">RÉFÉRENTIEL DES CONTACTS</p><h2>Importer le fichier des gardiens</h2><p>Importez le planning Excel du bailleur. Les gardiens existants seront conservés ; seules les nouvelles informations validées seront ajoutées ou actualisées.</p></div><span class="step-number">✚</span></div>
+    <div class="roster-controls">
+      <label>Bailleur concerné<select id="rosterBailleur"><option value="">Choisir un bailleur…</option></select></label>
+      <label>Fichier Excel du bailleur<input id="rosterFile" type="file" accept=".xlsx,.xls"></label>
+    </div>
+    <div class="actions"><button class="btn btn-primary" id="analyzeRosterBtn" type="button">Analyser le fichier et afficher l’aperçu</button><span id="rosterStatus" class="inline-status" role="status">Import réservé aux administrateurs.</span></div>
+    <div id="rosterPreview" class="roster-preview" hidden></div>
+  </section>
   <section class="stats"><div class="stat"><strong id="statFiles">0/3</strong><span>Documents ajoutés</span></div><div class="stat"><strong id="statHistory">0</strong><span>Dossiers préparés sur cet appareil</span></div><div class="stat"><strong>Manuel</strong><span>Validation avant envoi</span></div></section>
   <nav class="steps"><a href="#importer">1. Importer</a><a href="#residence">2. Résidence & contacts</a><a href="#courriel">3. Courriel</a><a href="#historique">4. Historique</a></nav>
   <section class="panel" id="importer"><div class="panel-head"><div><p class="eyebrow">ÉTAPE 1</p><h2>Importer les documents du jour</h2><p>Ajoutez les deux PDF et le fichier Excel ou CSV correspondant au même site.</p></div><span class="step-number">01</span></div>
