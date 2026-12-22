@@ -21,10 +21,10 @@
     $("bailleurStatus").textContent=data.length+" bailleur(s) chargé(s) depuis Supabase.";
   }
   function renderFiles(){
-    const count=["FE","RA"].filter(k=>picked[k]).length;
+    const count=["FE","RA","CSV"].filter(k=>picked[k]).length;
     $("statFiles").textContent=count+"/2";
     ["FE","RA","CSV"].forEach(k=>{const el=$("name"+k);if(el)el.textContent=picked[k]?.name||"Aucun fichier sélectionné";});
-    $("attachmentList").innerHTML=["FE","RA","CSV"].map(k=>"<li>"+k+" : "+(picked[k]?escapeHtml(picked[k].name):(k==="CSV"?"facultatif — non sélectionné":"non sélectionné"))+"</li>").join("");
+    $("attachmentList").innerHTML=["FE","RA","CSV"].map(k=>"<li>"+(k==="CSV"?"Excel":k)+" : "+(picked[k]?escapeHtml(picked[k].name):"non sélectionné")+"</li>").join("");
   }
   ["FE","RA","CSV"].forEach(kind=>{
     $("file"+kind)?.addEventListener("change",event=>{
@@ -85,8 +85,9 @@
   }
   $("analyzeBtn")?.addEventListener("click",async()=>{
     analysisReady=false;matchData=null;
-    if(!picked.FE||!picked.RA)return status("fileStatus","Sélectionnez obligatoirement le PDF FE et le PDF RA.",true);
-    if(!/\.pdf$/i.test(picked.FE.name)||!/\.pdf$/i.test(picked.RA.name))return status("fileStatus","Les deux documents doivent être au format PDF.",true);
+    if(!picked.FE||!picked.RA||!picked.CSV)return status("fileStatus","Sélectionnez les trois fichiers obligatoires : FE, RA et Excel (.xlsx ou .xls).",true);
+    if(!/\.pdf$/i.test(picked.FE.name)||!/\.pdf$/i.test(picked.RA.name))return status("fileStatus","Les deux documents FE et RA doivent être au format PDF.",true);
+      if(!/\.(xlsx|xls)$/i.test(picked.CSV.name))return status("fileStatus","Le troisième fichier doit être un classeur Excel .xlsx ou .xls.",true);
     $("analyzeBtn").disabled=true;status("fileStatus","Lecture du code site dans le FE et le RA…");
     try{
       const texts=await Promise.all([extractPdfText(picked.FE),extractPdfText(picked.RA)]);
@@ -127,10 +128,10 @@
     const parts=["To: "+matchData.guardian.email,"Cc: "+matchData.manager.email,"Subject: "+encodedHeader($("mailSubject").value.trim()),
       "MIME-Version: 1.0",'Content-Type: multipart/mixed; boundary="'+boundary+'"',"","--"+boundary,
       'Content-Type: text/plain; charset="UTF-8"',"Content-Transfer-Encoding: 8bit","",$("mailBody").value.replace(/\r?\n/g,"\r\n"),""];
-    const attachments=[picked.FE,picked.RA,picked.CSV].filter(Boolean);
+    const attachments=[picked.FE,picked.RA,picked.CSV];
     for(const file of attachments){
       const bytes=new Uint8Array(await file.arrayBuffer()),filename=safeFilename(file.name);
-      const mime=file.type||(filename.toLowerCase().endsWith(".pdf")?"application/pdf":"text/csv");
+      const mime=file.type||(filename.toLowerCase().endsWith(".pdf")?"application/pdf":(filename.toLowerCase().endsWith(".xlsx")?"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet":"application/vnd.ms-excel"));
       parts.push("--"+boundary,"Content-Type: "+mime+'; name="'+filename+'"',"Content-Transfer-Encoding: base64",
         'Content-Disposition: attachment; filename="'+filename+'"',"",toBase64(bytes),"");
     }
@@ -139,7 +140,7 @@
   }
   $("prepareBtn")?.addEventListener("click",async()=>{
     if(!analysisReady||!matchData)return status("mailStatus","Analysez d’abord les deux PDF et confirmez les destinataires.",true);
-    if(!picked.FE||!picked.RA)return status("mailStatus","Les deux PDF FE et RA sont obligatoires.",true);
+    if(!picked.FE||!picked.RA||!picked.CSV)return status("mailStatus","Les trois pièces jointes sont obligatoires : FE, RA et fichier Excel.",true);
     if(!validEmail(matchData.guardian.email)||!validEmail(matchData.manager.email))return status("mailStatus","Une adresse e-mail n’est pas valide. Aucun brouillon créé.",true);
     $("prepareBtn").disabled=true;status("mailStatus","Création du fichier de brouillon Outlook avec les pièces jointes…");
     try{
