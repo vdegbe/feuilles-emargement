@@ -103,9 +103,13 @@
       $("responsableEmail").value=manager.email;
       const opt=[...$("bailleur").options].find(o=>o.textContent.trim()===site.bailleurs?.nom);if(opt)$("bailleur").value=opt.value;
       $("mailSubject").value="Transmission des feuilles d’émargement – "+site.code_residence+" – "+(site.bailleurs?.nom||"");
-      $("mailBody").value="Bonjour "+fullName(guardian)+",\n\nVeuillez trouver en pièces jointes la feuille d’émargement (FE) ainsi que le rapport d’intervention global (RA) concernant le site "+(site.nom||site.code_residence)+".\n\nJe vous souhaite bonne réception.\n\nBien cordialement,";
+      $("mailBody").value="Bonjour"+(guardian&&fullName(guardian)?" "+fullName(guardian):"")+",\n\nVeuillez trouver en pièces jointes la feuille d’émargement (FE) ainsi que le rapport d’intervention global (RA) concernant le site "+(site.nom||site.code_residence)+".\n\nJe vous souhaite bonne réception.\n\nBien cordialement,";
       analysisReady=true;
-      showContactResult("success","Destinataires identifiés dans Supabase","Site : "+(site.nom||site.code_residence)+" — "+(site.bailleurs?.nom||"Bailleur non renseigné")+". Gardien : "+fullName(guardian)+". Référent/MP : "+fullName(manager)+" ("+(manager.fonction||"Responsable")+").");
+      if(guardian){
+        showContactResult("success","Destinataires identifiés dans Supabase","Site : "+(site.nom||site.code_residence)+". Gardien : "+fullName(guardian)+". Référent/MP : "+fullName(manager)+".");
+      }else{
+        showContactResult("warning","Gardien non identifié automatiquement","Le site est reconnu et le référent/MP a été retrouvé. Saisissez manuellement l’adresse e-mail du gardien dans le champ prévu, puis téléchargez le brouillon Outlook.");
+      }
       status("fileStatus","Analyse réussie : code "+feCodes[0]+" confirmé dans le FE et le RA.");
       $("courriel").scrollIntoView({behavior:"smooth",block:"start"});
     }catch(error){showContactResult("error","Préparation bloquée",error.message);status("fileStatus",error.message,true);}
