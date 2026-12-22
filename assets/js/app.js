@@ -1,6 +1,7 @@
 (() => {
   "use strict";
   const $ = id => document.getElementById(id);
+  if (window.pdfjsLib) window.pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
   const picked = {FE:null,RA:null,CSV:null};
   let matchData = null;
   let analysisReady = false;
