@@ -96,11 +96,20 @@
     if(!client)throw new Error("Connexion à Supabase indisponible.");
     if(!bailleurId)throw new Error("Sélectionnez le bailleur avant de rechercher le code site. Le code seul ne permet pas d’identifier une résidence.");
     const selectedBailleurName=$("bailleur")?.selectedOptions?.[0]?.textContent?.trim()||"";
+    const variants=siteCodeVariants(code,selectedBailleurName);
+    const diagnostic="Diagnostic recherche — code saisi : "+code+
+      " | bailleur sélectionné : "+(selectedBailleurName||"(vide)")+
+      " | identifiant bailleur : "+bailleurId+
+      " | codes envoyés : "+JSON.stringify(variants);
     const {data,error}=await client.from("residences")
       .select("id,code_residence,nom,adresse,commune,bailleurs(id,nom),residence_contacts(role_contact,principal,contacts(id,nom,prenom,email,fonction))")
-      .in("code_residence",siteCodeVariants(code,selectedBailleurName)).eq("bailleur_id",bailleurId).eq("actif",true);
-    if(error)throw new Error("Recherche Supabase impossible : "+error.message);
-    if(!data?.length)throw new Error("Le code site "+code+" n’existe pas dans le référentiel actif du bailleur sélectionné. Aucun e-mail ne sera préparé.");
+      .in("code_residence",variants).eq("bailleur_id",bailleurId).eq("actif",true);
+    if(error){
+      console.error(diagnostic,"Erreur Supabase :",error);
+      throw new Error("Recherche Supabase impossible : "+error.message+". "+diagnostic);
+    }
+    console.info(diagnostic,"Résultats retournés :",data?.length||0);
+    if(!data?.length)throw new Error("Aucun résultat retourné par Supabase. Aucun e-mail ne sera préparé. "+diagnostic+" | résultats : 0");
     const site=data.length===1?data[0]:await chooseResidence(data,code);
     const links=site.residence_contacts||[];
     const guardians=[...new Map(links.filter(x=>x.role_contact==="gardien"&&x.contacts).map(x=>[x.contacts.id,x.contacts])).values()];
