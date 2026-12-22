@@ -48,7 +48,7 @@
   // Les zéros initiaux ne changent pas l’identité du code site : 006 = 6.
   function normalizeSiteCode(value){
     const digits=String(value??"").trim();
-    return digits.replace(/^0+(?=\\d)/,"");
+    return digits.replace(/^0+(?=\d)/,"");
   }
   function siteCodeVariants(value){
     const normalized=normalizeSiteCode(value);
@@ -63,7 +63,7 @@
       /\b(\d{1,6})\s*[_-]\s*[A-ZÀ-Ü][A-ZÀ-Ü0-9-]*/gi
     ];
     for(const re of patterns){let m;while((m=re.exec(text||""))!==null)found.add(normalizeSiteCode(m[1]));}
-    if(!found.size){const re=/\b(\d{1,6})\s*[_-]\s*[A-ZÀ-Ü][A-ZÀ-Ü0-9-]*/gi;let m;while((m=re.exec(filename||""))!==null)found.add(m[1]);}
+    if(!found.size){const re=/\b(\d{1,6})\s*[_-]\s*[A-ZÀ-Ü][A-ZÀ-Ü0-9-]*/gi;let m;while((m=re.exec(filename||""))!==null)found.add(normalizeSiteCode(m[1]));}
     return [...found];
   }
   function showContactResult(type,title,detail){
