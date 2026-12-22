@@ -70,6 +70,17 @@
     const el=$("contactStatus"); el.className="notice "+(type==="success"?"":"warning");
     el.innerHTML='<span class="notice-icon">'+(type==="success"?"✓":"!")+'</span><div><strong>'+escapeHtml(title)+'</strong><p>'+escapeHtml(detail)+'</p></div>';
   }
+  async function chooseResidence(candidates,code){
+    const el=$("contactStatus");
+    if(!el)throw new Error("Zone de sélection des résidences indisponible.");
+    el.className="notice warning";
+    el.innerHTML='<span class="notice-icon">!</span><div><strong>Plusieurs résidences correspondent au code '+escapeHtml(code)+'</strong><p>Choisissez la bonne résidence grâce au nom, à l’adresse et à la commune. Aucun destinataire ne sera chargé avant votre choix.</p><label for="siteCandidateSelect">Résidence à utiliser</label><select id="siteCandidateSelect"><option value="">Choisir une résidence…</option>'+candidates.map((s,i)=>'<option value="'+i+'">'+escapeHtml([s.nom,s.adresse,s.commune].filter(Boolean).join(" — ")||("Résidence "+s.code_residence))+'</option>').join("")+'</select><button class="btn btn-primary" id="confirmSiteCandidate" type="button" disabled>Confirmer cette résidence</button></div>';
+    const select=$("siteCandidateSelect"),button=$("confirmSiteCandidate");
+    select.addEventListener("change",()=>{button.disabled=select.value==="";});
+    return new Promise((resolve,reject)=>{
+      button.addEventListener("click",()=>{const chosen=candidates[Number(select.value)];if(chosen)resolve(chosen);});
+    });
+  }
   async function lookupSite(code){
     const client=window.feSupabase, bailleurId=$("bailleur")?.value;
     if(!client)throw new Error("Connexion à Supabase indisponible.");
@@ -79,8 +90,8 @@
       .in("code_residence",siteCodeVariants(code)).eq("bailleur_id",bailleurId).eq("actif",true);
     if(error)throw new Error("Recherche Supabase impossible : "+error.message);
     if(!data?.length)throw new Error("Le code site "+code+" n’existe pas dans le référentiel actif du bailleur sélectionné. Aucun e-mail ne sera préparé.");
-    if(data.length!==1)throw new Error("Le code site "+code+" correspond à "+data.length+" résidences chez ce bailleur. Sélection impossible automatiquement : vérifiez le référentiel avant toute préparation.");
-    const site=data[0], links=site.residence_contacts||[];
+    const site=data.length===1?data[0]:await chooseResidence(data,code);
+    const links=site.residence_contacts||[];
     const guardians=[...new Map(links.filter(x=>x.role_contact==="gardien"&&x.contacts).map(x=>[x.contacts.id,x.contacts])).values()];
     const managers=[...new Map(links.filter(x=>x.role_contact==="responsable"&&x.contacts).map(x=>[x.contacts.id,x.contacts])).values()];
     const guardianEmails=[...new Set(guardians.map(c=>String(c.email||"").trim()).filter(validEmail))];
