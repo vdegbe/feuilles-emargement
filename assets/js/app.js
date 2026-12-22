@@ -45,6 +45,15 @@
     }
     return pages.join("\n");
   }
+  // Les zéros initiaux ne changent pas l’identité du code site : 006 = 6.
+  function normalizeSiteCode(value){
+    const digits=String(value??"").trim();
+    return digits.replace(/^0+(?=\\d)/,"");
+  }
+  function siteCodeVariants(value){
+    const normalized=normalizeSiteCode(value);
+    return [...new Set([String(value??"").trim(),normalized,normalized.padStart(3,"0")])].filter(Boolean);
+  }
   function codesFrom(text,filename){
     const found=new Set();
     const patterns=[
@@ -53,7 +62,7 @@
       /\bsite\s*[:#-]\s*(\d{1,6})(?!\d)/gi,
       /\b(\d{1,6})\s*[_-]\s*[A-ZÀ-Ü][A-ZÀ-Ü0-9-]*/gi
     ];
-    for(const re of patterns){let m;while((m=re.exec(text||""))!==null)found.add(m[1]);}
+    for(const re of patterns){let m;while((m=re.exec(text||""))!==null)found.add(normalizeSiteCode(m[1]));}
     if(!found.size){const re=/\b(\d{1,6})\s*[_-]\s*[A-ZÀ-Ü][A-ZÀ-Ü0-9-]*/gi;let m;while((m=re.exec(filename||""))!==null)found.add(m[1]);}
     return [...found];
   }
@@ -66,7 +75,7 @@
     if(!client)throw new Error("Connexion à Supabase indisponible.");
     const {data,error}=await client.from("residences")
       .select("id,code_residence,nom,adresse,commune,bailleurs(id,nom),residence_contacts(role_contact,principal,contacts(id,nom,prenom,email,fonction))")
-      .eq("code_residence",code).eq("actif",true);
+      .in("code_residence",siteCodeVariants(code)).eq("actif",true);
     if(error)throw new Error("Recherche Supabase impossible : "+error.message);
     if(!data?.length)throw new Error("Le code site "+code+" n’existe pas dans le référentiel actif. Aucun e-mail ne sera préparé.");
     if(data.length!==1)throw new Error("Le code site "+code+" correspond à "+data.length+" fiches. Le référentiel doit être corrigé avant toute préparation.");
