@@ -30,6 +30,7 @@
     $("file"+kind)?.addEventListener("change",event=>{
       picked[kind]=event.target.files?.[0]||null; analysisReady=false; matchData=null;
       ["codeResidence","nomResidence","gardienNom","gardienEmail","responsableNom","responsableEmail"].forEach(id=>$(id).value="");
+      $("gardienNom").readOnly=true;$("gardienEmail").readOnly=true;
       renderFiles(); status("fileStatus","Fichiers sélectionnés. Lancez l’analyse des deux PDF.");
     });
   });
@@ -98,7 +99,11 @@
       const site=result.site,guardian=result.guardian,manager=result.manager;
       $("codeResidence").value=site.code_residence;$("nomResidence").value=site.nom||"";
       $("gardienNom").value=guardian?fullName(guardian):"";
+      $("gardienNom").readOnly=!!guardian;
+      $("gardienNom").placeholder=guardian?"Gardien identifié dans Supabase":"Saisissez le nom du gardien (facultatif)";
       $("gardienEmail").value=guardian?.email||"";
+      $("gardienEmail").readOnly=!!guardian;
+      $("gardienEmail").placeholder=guardian?"Adresse retrouvée dans Supabase":"Saisissez l’adresse e-mail du gardien";
       $("responsableNom").value=fullName(manager)+(manager.fonction?" — "+manager.fonction:"");
       $("responsableEmail").value=manager.email;
       const opt=[...$("bailleur").options].find(o=>o.textContent.trim()===site.bailleurs?.nom);if(opt)$("bailleur").value=opt.value;
