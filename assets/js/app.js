@@ -103,7 +103,7 @@
       $("mailSubject").value="Transmission des feuilles d’émargement – "+site.code_residence+" – "+(site.bailleurs?.nom||"");
       $("mailBody").value="Bonjour"+(guardian&&fullName(guardian)?" "+fullName(guardian):"")+",\n\nVeuillez trouver en pièces jointes la feuille d’émargement (FE) ainsi que le rapport d’intervention global (RA) concernant le site "+(site.nom||site.code_residence)+".\n\nJe vous souhaite bonne réception.\n\nBien cordialement,";
       analysisReady=true;
-      showContactResult(guardian?"success":"warning",guardian?"Site et contacts retrouvés":"Site retrouvé — gardien à saisir",guardian?"Recherche réussie pour "+site.code_residence+". Gardien : "+fullName(guardian)+". Référent/MP : "+fullName(manager)+".":"La résidence et le référent/MP sont retrouvés. Vous pouvez saisir manuellement le gardien et son adresse e-mail.");
+      showContactResult(guardian?"success":"warning",guardian?(manager?"Site et contacts retrouvés":"Gardien identifié — référent/MP absent"):"Site retrouvé — gardien à saisir",guardian?"Recherche réussie pour "+site.code_residence+". Gardien : "+fullName(guardian)+". Référent/MP : "+(manager?fullName(manager):"non renseigné")+".":"La résidence est retrouvée. Vous pouvez saisir manuellement le gardien et son adresse e-mail.");
       status("fileStatus","Recherche réussie : site "+site.code_residence+" — "+(site.nom||"")+".");
       $("courriel").scrollIntoView({behavior:"smooth",block:"start"});
     }catch(error){
