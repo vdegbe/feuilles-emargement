@@ -174,7 +174,7 @@
     const alternativeBoundary="----FE-ALT-"+crypto.randomUUID().replace(/-/g,"");
     const plainBody=$("mailBody").value.replace(/\r?\n/g,"\r\n");
     const htmlBody='<!doctype html><html><head><meta charset="UTF-8"></head><body style="font-family:Arial,Helvetica,sans-serif;font-size:11pt;color:#222;line-height:1.5;"><div>'+escapeHtml($("mailBody").value).replace(/\r?\n/g,"<br>")+'</div></body></html>';
-    const parts=["X-Unsent: 1","From: contact@bhp3d.fr","Reply-To: contact@bhp3d.fr","To: "+$("gardienEmail").value.split(/[;,\s]+/).filter(validEmail).join(", "),"Cc: "+$("responsableEmail").value.split(/[;,\s]+/).filter(validEmail).join(", "),"Bcc: cbelo@bhp3d.fr","Subject: "+encodedHeader($("mailSubject").value.trim()),
+    const parts=["X-Unsent: 1","From: contact@bhp3d.fr","Reply-To: contact@bhp3d.fr","To: "+$("gardienEmail").value.split(/[;,\s]+/).filter(validEmail).join(", "),"Cc: "+[...new Set([...$("responsableEmail").value.split(/[;,\s]+/).filter(validEmail),...(matchData.site.bailleurs?.nom==="DRANCY DEMAIN"?["jenny-marzin@ophlm-drancy.org","gardiens@ophlm-drancy.org"]:[])])].join(", "),"Bcc: cbelo@bhp3d.fr","Subject: "+encodedHeader($("mailSubject").value.trim()),
       "MIME-Version: 1.0",'Content-Type: multipart/mixed; boundary="'+boundary+'"',"","--"+boundary,
       'Content-Type: multipart/alternative; boundary="'+alternativeBoundary+'"',"",
       "--"+alternativeBoundary,'Content-Type: text/plain; charset="UTF-8"',"Content-Transfer-Encoding: 8bit","",plainBody,"",
