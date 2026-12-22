@@ -73,12 +73,15 @@
   async function chooseResidence(candidates,code){
     const el=$("contactStatus");
     if(!el)throw new Error("Zone de sélection des résidences indisponible.");
+    status("fileStatus","Le code "+code+" correspond à "+candidates.length+" résidences. Choisissez celle qui correspond à vos documents dans la liste affichée ci-dessous.");
     el.className="notice warning";
-    el.innerHTML='<span class="notice-icon">!</span><div><strong>Plusieurs résidences correspondent au code '+escapeHtml(code)+'</strong><p>Choisissez la bonne résidence grâce au nom, à l’adresse et à la commune. Aucun destinataire ne sera chargé avant votre choix.</p><label for="siteCandidateSelect">Résidence à utiliser</label><select id="siteCandidateSelect"><option value="">Choisir une résidence…</option>'+candidates.map((s,i)=>'<option value="'+i+'">'+escapeHtml([s.nom,s.adresse,s.commune].filter(Boolean).join(" — ")||("Résidence "+s.code_residence))+'</option>').join("")+'</select><button class="btn btn-primary" id="confirmSiteCandidate" type="button" disabled>Confirmer cette résidence</button></div>';
-    const select=$("siteCandidateSelect"),button=$("confirmSiteCandidate");
+    el.innerHTML='<span class="notice-icon">!</span><div><strong>Choix obligatoire : '+candidates.length+' résidences correspondent au code '+escapeHtml(code)+'</strong><p>Comparez le nom, l’adresse et la commune. Aucun gardien, référent ou e-mail ne sera chargé avant votre confirmation.</p><label for="siteCandidateSelect">Sélectionnez la bonne résidence</label><select id="siteCandidateSelect" style="display:block;width:100%;margin:10px 0"><option value="">— Choisir une résidence —</option>'+candidates.map((s,i)=>'<option value="'+i+'">'+escapeHtml([s.nom,s.adresse,s.commune].filter(Boolean).join(" — ")||("Résidence "+s.code_residence))+'</option>').join("")+'</select><button class="btn btn-primary" id="confirmSiteCandidate" type="button" disabled>Confirmer la résidence</button> <button class="btn btn-secondary" id="cancelSiteCandidate" type="button">Annuler</button></div>';
+    el.scrollIntoView({behavior:"smooth",block:"center"});
+    const select=$("siteCandidateSelect"),button=$("confirmSiteCandidate"),cancel=$("cancelSiteCandidate");
     select.addEventListener("change",()=>{button.disabled=select.value==="";});
     return new Promise((resolve,reject)=>{
       button.addEventListener("click",()=>{const chosen=candidates[Number(select.value)];if(chosen)resolve(chosen);});
+      cancel.addEventListener("click",()=>reject(new Error("Sélection annulée. Aucun e-mail n’a été préparé.")));
     });
   }
   async function lookupSite(code){
