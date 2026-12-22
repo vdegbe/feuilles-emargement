@@ -27,8 +27,8 @@
       <label>Bailleur<select id="bailleur"><option value="">Chargement des bailleurs…</option></select><small id="bailleurStatus" class="helper">Liste chargée depuis la base de données.</small></label>
       <label>Code site extrait des PDF<input id="codeResidence" placeholder="Ex. : 6164" readonly></label>
       <label class="wide">Nom de la résidence<input id="nomResidence" placeholder="Nom du site ou de la résidence"></label>
-      <label>Gardien correspondant<input id="gardienNom" placeholder="Recherche en cours…" readonly></label>
-      <label>E-mail du gardien<input id="gardienEmail" type="email" placeholder="Adresse retrouvée dans Supabase" readonly></label>
+      <label>Gardien correspondant<input id="gardienNom" placeholder="Nom retrouvé dans Supabase ou saisie manuelle" readonly><small class="helper">Si le gardien n’est pas retrouvé, vous pouvez saisir son nom.</small></label>
+      <label>E-mail du gardien<input id="gardienEmail" type="email" placeholder="Adresse retrouvée dans Supabase ou saisie manuelle" readonly><small class="helper">Si son e-mail est absent, saisissez-le manuellement pour préparer le brouillon.</small></label>
       <label>Référent / MP<input id="responsableNom" placeholder="Recherche en cours…" readonly></label>
       <label>E-mail du référent / MP<input id="responsableEmail" type="text" placeholder="Adresse(s) retrouvée(s) dans Supabase" readonly></label>
     </div><div id="contactStatus" class="notice warning"><span class="notice-icon">!</span><div><strong>En attente de l’analyse des PDF</strong><p>Le gardien et son référent/MP seront recherchés à partir du code site.</p></div></div>
