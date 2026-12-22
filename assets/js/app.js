@@ -95,7 +95,7 @@
   // des formes historiques comme 06_JEAN_JAURES ou 9948_RLF.
   function canonicalNumericSiteCode(value){
     const raw=String(value??"").trim();
-    const match=raw.match(/^(\\d+)(?:_|$)/);
+    const match=raw.match(/^(\d+)(?:_|$)/);
     if(!match)return "";
     const digits=match[1];
     return digits.length<=4?digits.padStart(4,"0"):digits;
