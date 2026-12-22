@@ -276,7 +276,11 @@
         const val=index=>index>=0?cellText(row[index]):"";
         const guardianCell=val(cols.guardian);
         if(guardianCell)currentGuardian=parseGuardianCell(guardianCell);
-        if(val(cols.residence))currentResidence=val(cols.residence);
+        if(val(cols.residence)){
+          currentResidence=val(cols.residence);
+          currentAddress="";
+          currentCommune="";
+        }
         if(val(cols.program))currentProgram=val(cols.program);
         if(val(cols.address))currentAddress=val(cols.address);
         if(val(cols.commune))currentCommune=val(cols.commune);
