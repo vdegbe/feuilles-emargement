@@ -214,8 +214,8 @@
 
   // Import fusionné du référentiel des gardiens (prévisualisation puis validation).
   let rosterRows = [];
-  const normRoster = value => String(value ?? "").normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
-  const cellText = value => String(value ?? "").replace(/\\r/g," ").replace(/\\n/g," ").replace(/\\s+/g," ").trim();
+  const normRoster = value => String(value ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
+  const cellText = value => String(value ?? "").replace(/\r/g," ").replace(/\n/g," ").replace(/\s+/g," ").trim();
   async function isAdminForRoster(){
     const client=window.feSupabase;
     const {data:{session}}=await client.auth.getSession();
@@ -252,13 +252,13 @@
   function parseGuardianCell(raw){
     const value=cellText(raw);
     if(!value)return null;
-    const emails=[...value.matchAll(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}/gi)].map(m=>m[0].toLowerCase());
-    const phones=[...value.matchAll(/(?:\\+33|0033|0)[1-9](?:[ .-]?\\d{2}){4}/g)].map(m=>m[0].replace(/[ .-]/g,""));
-    let name=value.replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}/gi," ")
-      .replace(/(?:\\+33|0033|0)[1-9](?:[ .-]?\\d{2}){4}/g," ")
-      .replace(/\\b(?:M|MME|MLLE|MR|MADAME|MONSIEUR)\\.?\\b/gi," ")
-      .replace(/[–—|/]+/g," ").replace(/\\s+/g," ").trim();
-    return {name:name||value,email:emails.length===1?emails[0]:"",phone:phones.length===1?phones[0]:"",raw:value,multiple:emails.length>1||phones.length>1||/\\b(?:M|MME)\\b.*\\b(?:M|MME)\\b/i.test(value)};
+    const emails=[...value.matchAll(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi)].map(m=>m[0].toLowerCase());
+    const phones=[...value.matchAll(/(?:\+33|0033|0)[1-9](?:[ .-]?\d{2}){4}/g)].map(m=>m[0].replace(/[ .-]/g,""));
+    let name=value.replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi," ")
+      .replace(/(?:\+33|0033|0)[1-9](?:[ .-]?\d{2}){4}/g," ")
+      .replace(/\b(?:M|MME|MLLE|MR|MADAME|MONSIEUR)\.?\b/gi," ")
+      .replace(/[–—|/]+/g," ").replace(/\s+/g," ").trim();
+    return {name:name||value,email:emails.length===1?emails[0]:"",phone:phones.length===1?phones[0]:"",raw:value,multiple:emails.length>1||phones.length>1||/\b(?:M|MME)\b.*\b(?:M|MME)\b/i.test(value)};
   }
   async function analyzeRosterWorkbook(file){
     if(!window.XLSX)throw new Error("Le lecteur Excel n’a pas pu être chargé. Actualisez la page.");
@@ -329,18 +329,17 @@
           else if(q.data?.length>1)throw new Error("Téléphone en doublon");
         }
         if(!contact){
-          const q=await client.from("contacts").select("id,nom,prenom,email,telephone,fonction").ilike("nom",item.guardian.name).limit(3);
+          const q=await client.from("contacts").select("id,nom,prenom,email,telephone,fonction").limit(1000);
           if(q.error)throw q.error;
-          const same=(q.data||[]).filter(c=>!item.phone||!c.telephone||c.telephone===item.phone);
+          const same=(q.data||[]).filter(c=>normRoster([c.prenom,c.nom].filter(Boolean).join(" "))===normRoster(item.guardian.name) && (!item.phone||!c.telephone||c.telephone===item.phone));
           if(same.length===1)contact=same[0];
           else if(same.length>1)throw new Error("Plusieurs contacts portent ce nom");
         }
-        const nameParts=item.guardian.name.trim().split(/\\s+/);
-        const contactPayload={nom:nameParts.length>1?nameParts.slice(1).join(" "):nameParts[0],prenom:nameParts.length>1?nameParts[0]:"",email:item.email||null,telephone:item.phone||null,fonction:"gardien"};
+        const contactPayload={nom:item.guardian.name.trim(),prenom:"",email:item.email||null,telephone:item.phone||null,fonction:"gardien"};
         if(contact){
           const patch={};
-          if(!contact.email&&contactPayload.email)patch.email=contactPayload.email;
-          if(!contact.telephone&&contactPayload.telephone)patch.telephone=contactPayload.telephone;
+          if(contactPayload.email&&contact.email!==contactPayload.email)patch.email=contactPayload.email;
+          if(contactPayload.telephone&&contact.telephone!==contactPayload.telephone)patch.telephone=contactPayload.telephone;
           if(!contact.fonction)patch.fonction="gardien";
           if(Object.keys(patch).length){
             const u=await client.from("contacts").update(patch).eq("id",contact.id);
