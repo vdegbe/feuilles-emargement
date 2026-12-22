@@ -91,26 +91,40 @@
       cancel.addEventListener("click",()=>reject(new Error("Sélection annulée. Aucun e-mail n’a été préparé.")));
     });
   }
+  // Compare les codes numériques sur 4 chiffres, même si le référentiel contient encore
+  // des formes historiques comme 06_JEAN_JAURES ou 9948_RLF.
+  function canonicalNumericSiteCode(value){
+    const raw=String(value??"").trim();
+    const match=raw.match(/^(\\d+)(?:_|$)/);
+    if(!match)return "";
+    const digits=match[1];
+    return digits.length<=4?digits.padStart(4,"0"):digits;
+  }
   async function lookupSite(code){
     const client=window.feSupabase, bailleurId=$("bailleur")?.value;
     if(!client)throw new Error("Connexion à Supabase indisponible.");
     if(!bailleurId)throw new Error("Sélectionnez le bailleur avant de rechercher le code site. Le code seul ne permet pas d’identifier une résidence.");
     const selectedBailleurName=$("bailleur")?.selectedOptions?.[0]?.textContent?.trim()||"";
-    const variants=siteCodeVariants(code,selectedBailleurName);
+    const targetCode=canonicalNumericSiteCode(code);
+    if(!targetCode)throw new Error("Le code site doit être numérique.");
     const diagnostic="Diagnostic recherche — code saisi : "+code+
+      " | code normalisé : "+targetCode+
       " | bailleur sélectionné : "+(selectedBailleurName||"(vide)")+
-      " | identifiant bailleur : "+bailleurId+
-      " | codes envoyés : "+JSON.stringify(variants);
+      " | identifiant bailleur : "+bailleurId;
+    // On lit uniquement les résidences actives du bailleur choisi, puis on compare
+    // les codes normalisés côté navigateur. Cela évite les échecs de correspondance
+    // exacte entre 6, 06, 0006 et les anciens codes du type 06_NOM.
     const {data,error}=await client.from("residences")
       .select("id,code_residence,nom,adresse,commune,bailleurs(id,nom),residence_contacts(role_contact,principal,contacts(id,nom,prenom,email,fonction))")
-      .in("code_residence",variants).eq("bailleur_id",bailleurId).eq("actif",true);
+      .eq("bailleur_id",bailleurId).eq("actif",true);
     if(error){
       console.error(diagnostic,"Erreur Supabase :",error);
       throw new Error("Recherche Supabase impossible : "+error.message+". "+diagnostic);
     }
-    console.info(diagnostic,"Résultats retournés :",data?.length||0);
-    if(!data?.length)throw new Error("Aucun résultat retourné par Supabase. Aucun e-mail ne sera préparé. "+diagnostic+" | résultats : 0");
-    const site=data.length===1?data[0]:await chooseResidence(data,code);
+    const candidates=(data||[]).filter(site=>canonicalNumericSiteCode(site.code_residence)===targetCode);
+    console.info(diagnostic,"Résultats retournés :",candidates.length);
+    if(!candidates.length)throw new Error("Aucune résidence active ne correspond au code "+targetCode+" dans le bailleur sélectionné. Aucun e-mail ne sera préparé. "+diagnostic+" | résultats : 0");
+    const site=candidates.length===1?candidates[0]:await chooseResidence(candidates,code);
     const links=site.residence_contacts||[];
     const guardians=[...new Map(links.filter(x=>x.role_contact==="gardien"&&x.contacts).map(x=>[x.contacts.id,x.contacts])).values()];
     const managers=[...new Map(links.filter(x=>x.role_contact==="responsable"&&x.contacts).map(x=>[x.contacts.id,x.contacts])).values()];
