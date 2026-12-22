@@ -384,6 +384,10 @@
     }catch(err){status("rosterStatus","Analyse impossible : "+err.message,true);}
     finally{$("analyzeRosterBtn").disabled=false;}
   });
+  // Recharge les listes après restauration/ouverture de la session Supabase.
+  window.addEventListener("fe-auth-ready",()=>{loadBailleurs();loadRosterBailleurs();});
+  // Recharge les listes après restauration/ouverture de la session Supabase.
+  window.addEventListener("fe-auth-ready",()=>{loadBailleurs();loadRosterBailleurs();});
   loadRosterBailleurs();
 \n  renderFiles();renderHistory();loadBailleurs();
 })();
