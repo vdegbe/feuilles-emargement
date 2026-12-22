@@ -194,16 +194,16 @@
   $("prepareBtn")?.addEventListener("click",async()=>{
     if(!analysisReady||!matchData)return status("mailStatus","Analysez d’abord les deux PDF et confirmez les destinataires.",true);
     if(!picked.FE||!picked.RA||!picked.CSV)return status("mailStatus","Les trois pièces jointes sont obligatoires : FE, RA et fichier Excel ou CSV.",true);
-    const guardianEmail=$("gardienEmail").value.trim(), managerEmail=$("responsableEmail").value.trim();
-    if(!validEmail(guardianEmail))return status("mailStatus","Saisissez une adresse e-mail valide pour le gardien avant de créer le brouillon.",true);
-    if(managerEmail && !validEmail(managerEmail))return status("mailStatus","L’adresse e-mail du référent/MP n’est pas valide. Corrigez-la ou laissez le champ vide.",true);
+    const guardianEmails=$("gardienEmail").value.split(/[;,\\s]+/).filter(Boolean), managerEmails=$("responsableEmail").value.split(/[;,\\s]+/).filter(Boolean);
+    if(!guardianEmails.length||guardianEmails.some(x=>!validEmail(x)))return status("mailStatus","Saisissez une ou plusieurs adresses e-mail valides pour les gardiens.",true);
+    if(managerEmails.some(x=>!validEmail(x)))return status("mailStatus","Une adresse e-mail du référent/MP n’est pas valide. Corrigez-la ou laissez le champ vide.",true);
     $("prepareBtn").disabled=true;status("mailStatus","Création du fichier de brouillon Outlook avec les pièces jointes…");
     try{
       const blob=new Blob([await buildEml()],{type:"message/rfc822;charset=utf-8"});
       const url=URL.createObjectURL(blob),link=document.createElement("a");
       link.href=url;link.download="Brouillon_"+matchData.site.code_residence+"_FE_RA.eml";
       document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
-      status("mailStatus","Brouillon .eml téléchargé avec le gardien en destinataire, le référent/MP en copie et les PDF joints. Ouvrez-le dans Outlook, vérifiez puis envoyez manuellement.");
+      status("mailStatus","Brouillon .eml téléchargé avec tous les gardiens en destinataires, les référents/MP en copie et les pièces jointes. Ouvrez-le dans Outlook, vérifiez puis envoyez manuellement.");
     }catch(error){status("mailStatus","Impossible de créer le brouillon : "+error.message,true);}
     finally{$("prepareBtn").disabled=false;}
   });
