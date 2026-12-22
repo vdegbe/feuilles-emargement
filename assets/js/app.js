@@ -82,6 +82,38 @@
     const guardian = guardians.length===1 && gw.length===1 ? gw[0] : null;
     return {site,guardian,manager:mw[0]};
   }
+  async function applyManualSiteCode(){
+    const code=$("codeResidence").value.trim();
+    if(!/^\\d{4}$/.test(code))return status("fileStatus","Saisissez un code site composé exactement de 4 chiffres.",true);
+    analysisReady=false;matchData=null;
+    $("manualSearchBtn").disabled=true;
+    status("fileStatus","Recherche manuelle du code site "+code+" dans Supabase…");
+    try{
+      const result=await lookupSite(code);matchData=result;
+      const site=result.site,guardian=result.guardian,manager=result.manager;
+      $("codeResidence").value=site.code_residence;$("nomResidence").value=site.nom||"";
+      $("gardienNom").value=guardian?fullName(guardian):"";
+      $("gardienNom").readOnly=!!guardian;
+      $("gardienNom").placeholder=guardian?"Gardien identifié dans Supabase":"Saisissez le nom du gardien (facultatif)";
+      $("gardienEmail").value=guardian?.email||"";
+      $("gardienEmail").readOnly=!!guardian;
+      $("gardienEmail").placeholder=guardian?"Adresse retrouvée dans Supabase":"Saisissez l’adresse e-mail du gardien";
+      $("responsableNom").value=fullName(manager)+(manager.fonction?" — "+manager.fonction:"");
+      $("responsableEmail").value=manager.email;
+      const opt=[...$("bailleur").options].find(o=>o.textContent.trim()===site.bailleurs?.nom);if(opt)$("bailleur").value=opt.value;
+      $("mailSubject").value="Transmission des feuilles d’émargement – "+site.code_residence+" – "+(site.bailleurs?.nom||"");
+      $("mailBody").value="Bonjour"+(guardian&&fullName(guardian)?" "+fullName(guardian):"")+",\\n\\nVeuillez trouver en pièces jointes la feuille d’émargement (FE) ainsi que le rapport d’intervention global (RA) concernant le site "+(site.nom||site.code_residence)+".\\n\\nJe vous souhaite bonne réception.\\n\\nBien cordialement,";
+      analysisReady=true;
+      showContactResult(guardian?"success":"warning",guardian?"Site et contacts retrouvés":"Site retrouvé — gardien à saisir",guardian?"Recherche manuelle réussie pour "+site.code_residence+". Gardien : "+fullName(guardian)+". Référent/MP : "+fullName(manager)+".":"La résidence et le référent/MP sont retrouvés. Vous pouvez saisir manuellement le gardien et son e-mail.");
+      status("fileStatus","Recherche manuelle réussie : site "+site.code_residence+" — "+(site.nom||"")+".");
+      $("courriel").scrollIntoView({behavior:"smooth",block:"start"});
+    }catch(error){
+      analysisReady=false;matchData=null;
+      showContactResult("error","Recherche manuelle impossible",error.message);
+      status("fileStatus",error.message,true);
+    }finally{$("manualSearchBtn").disabled=false;}
+  }
+  $("manualSearchBtn")?.addEventListener("click",applyManualSiteCode);
   $("analyzeBtn")?.addEventListener("click",async()=>{
     analysisReady=false;matchData=null;
     if(!picked.FE||!picked.RA||!picked.CSV)return status("fileStatus","Sélectionnez les trois fichiers obligatoires : FE, RA et Excel ou CSV (.xlsx, .xls ou .csv).",true);
