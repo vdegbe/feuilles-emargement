@@ -211,5 +211,176 @@
     const items=readHistory();items.unshift(item);localStorage.setItem(HISTORY_KEY,JSON.stringify(items.slice(0,50)));renderHistory();
     status("mailStatus","Préparation enregistrée dans l’historique de cet appareil.");
   });
-  renderFiles();renderHistory();loadBailleurs();
+
+  // Import fusionné du référentiel des gardiens (prévisualisation puis validation).
+  let rosterRows = [];
+  const normRoster = value => String(value ?? "").normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
+  const cellText = value => String(value ?? "").replace(/\\r/g," ").replace(/\\n/g," ").replace(/\\s+/g," ").trim();
+  async function isAdminForRoster(){
+    const client=window.feSupabase;
+    const {data:{session}}=await client.auth.getSession();
+    if(!session) return false;
+    const {data,error}=await client.from("profils").select("role,actif").eq("id",session.user.id).maybeSingle();
+    return !error && data?.actif===true && data?.role==="administrateur";
+  }
+  async function loadRosterBailleurs(){
+    const select=$("rosterBailleur"), client=window.feSupabase;
+    if(!select||!client)return;
+    const {data,error}=await client.from("bailleurs").select("id,nom").eq("actif",true).order("nom");
+    if(error||!data){status("rosterStatus","Impossible de charger les bailleurs.",true);return;}
+    select.innerHTML='<option value="">Choisir un bailleur…</option>'+data.map(b=>'<option value="'+escapeHtml(b.id)+'">'+escapeHtml(b.nom)+'</option>').join("");
+  }
+  function detectRosterColumns(rows){
+    let best=null;
+    for(let i=0;i<Math.min(rows.length,30);i++){
+      const labels=(rows[i]||[]).map(v=>normRoster(v));
+      const find=tests=>labels.findIndex(v=>tests.some(t=>v===t||v.includes(t)));
+      const guardian=find(["gardien","gardien(ne)","nom gardien","contact gardien","regisseur","régisseur"]);
+      const residence=find(["residence","residences","nom residence","site","immeuble"]);
+      const program=find(["programme","programmes","code programme"]);
+      const address=find(["adresse","adresses immeubles","adresse immeuble","adresse residence"]);
+      const commune=find(["commune","ville","localite"]);
+      const email=find(["email","e mail","mail","courriel"]);
+      const phone=find(["telephone","tel","portable","mobile"]);
+      if(guardian>=0 && (residence>=0||address>=0)){
+        best={headerIndex:i,guardian,residence,program,address,commune,email,phone};
+        if(residence>=0&&address>=0)break;
+      }
+    }
+    return best;
+  }
+  function parseGuardianCell(raw){
+    const value=cellText(raw);
+    if(!value)return null;
+    const emails=[...value.matchAll(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}/gi)].map(m=>m[0].toLowerCase());
+    const phones=[...value.matchAll(/(?:\\+33|0033|0)[1-9](?:[ .-]?\\d{2}){4}/g)].map(m=>m[0].replace(/[ .-]/g,""));
+    let name=value.replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}/gi," ")
+      .replace(/(?:\\+33|0033|0)[1-9](?:[ .-]?\\d{2}){4}/g," ")
+      .replace(/\\b(?:M|MME|MLLE|MR|MADAME|MONSIEUR)\\.?\\b/gi," ")
+      .replace(/[–—|/]+/g," ").replace(/\\s+/g," ").trim();
+    return {name:name||value,email:emails.length===1?emails[0]:"",phone:phones.length===1?phones[0]:"",raw:value,multiple:emails.length>1||phones.length>1||/\\b(?:M|MME)\\b.*\\b(?:M|MME)\\b/i.test(value)};
+  }
+  async function analyzeRosterWorkbook(file){
+    if(!window.XLSX)throw new Error("Le lecteur Excel n’a pas pu être chargé. Actualisez la page.");
+    const buffer=await file.arrayBuffer();
+    const book=XLSX.read(buffer,{type:"array",cellText:true,cellDates:false});
+    const collected=new Map(), skipped=[];
+    for(const sheetName of book.SheetNames){
+      const sheet=book.Sheets[sheetName];
+      const rows=XLSX.utils.sheet_to_json(sheet,{header:1,raw:false,defval:""});
+      const cols=detectRosterColumns(rows);
+      if(!cols){skipped.push(sheetName+" (colonnes gardien/résidence non reconnues)");continue;}
+      let currentGuardian=null,currentResidence="",currentProgram="",currentAddress="",currentCommune="";
+      for(let i=cols.headerIndex+1;i<rows.length;i++){
+        const row=rows[i]||[];
+        const val=index=>index>=0?cellText(row[index]):"";
+        const guardianCell=val(cols.guardian);
+        if(guardianCell)currentGuardian=parseGuardianCell(guardianCell);
+        if(val(cols.residence))currentResidence=val(cols.residence);
+        if(val(cols.program))currentProgram=val(cols.program);
+        if(val(cols.address))currentAddress=val(cols.address);
+        if(val(cols.commune))currentCommune=val(cols.commune);
+        const guardian=currentGuardian;
+        if(!guardian||!currentResidence)continue;
+        if(!guardian.name || guardian.name.length<2)continue;
+        const key=[normRoster(currentResidence),normRoster(currentCommune),normRoster(guardian.name)].join("|");
+        const item={sheet:sheetName,guardian,residenceName:currentResidence,program:currentProgram,address:currentAddress,commune:currentCommune,
+          email:val(cols.email)||guardian.email,phone:val(cols.phone)||guardian.phone,review:guardian.multiple};
+        if(!collected.has(key))collected.set(key,item);
+        else{
+          const old=collected.get(key);
+          if(!old.email&&item.email)old.email=item.email;
+          if(!old.phone&&item.phone)old.phone=item.phone;
+          if(old.review||item.review)old.review=true;
+        }
+      }
+    }
+    return {items:[...collected.values()],skipped};
+  }
+  function renderRosterPreview(){
+    const box=$("rosterPreview");
+    const counts={matched:rosterRows.filter(x=>x.residenceId).length,unmatched:rosterRows.filter(x=>!x.residenceId).length,review:rosterRows.filter(x=>x.review).length};
+    box.hidden=false;
+    const body=rosterRows.map((x,i)=>'<tr><td>'+escapeHtml(x.guardian.name)+'</td><td>'+escapeHtml(x.email||"E-mail absent")+'</td><td>'+escapeHtml(x.phone||"—")+'</td><td>'+escapeHtml(x.residenceName)+(x.program?' · programme '+escapeHtml(x.program):'')+'</td><td>'+escapeHtml(x.commune||"")+'</td><td class="roster-status '+(x.residenceId?(x.review?"warn":"ok"):"bad")+'">'+(x.residenceId?(x.review?"À vérifier":"Correspondance exacte"):"Résidence non reconnue")+'</td></tr>').join("");
+    box.innerHTML='<div class="roster-summary"><span class="roster-pill">'+rosterRows.length+' contact(s) détecté(s)</span><span class="roster-pill">'+counts.matched+' résidence(s) reconnue(s)</span><span class="roster-pill">'+counts.unmatched+' sans correspondance</span><span class="roster-pill">'+counts.review+' à vérifier</span></div><p class="helper">Seules les lignes associées à une résidence existante et non signalées « à vérifier » seront importées. Les autres seront ignorées pour éviter une mauvaise association.</p><div style="overflow-x:auto"><table class="roster-table"><thead><tr><th>Gardien</th><th>E-mail</th><th>Téléphone</th><th>Résidence / programme</th><th>Commune</th><th>Correspondance</th></tr></thead><tbody>'+body+'</tbody></table></div><div class="roster-actions"><button class="btn btn-primary" id="confirmRosterBtn" type="button">Valider la fusion dans Supabase</button><button class="btn btn-secondary" id="cancelRosterBtn" type="button">Annuler l’aperçu</button></div>';
+    $("confirmRosterBtn").disabled=counts.matched===0;
+    $("confirmRosterBtn").addEventListener("click",saveRoster);
+    $("cancelRosterBtn").addEventListener("click",()=>{rosterRows=[];box.hidden=true;status("rosterStatus","Aperçu annulé.");});
+  }
+  async function saveRoster(){
+    const btn=$("confirmRosterBtn");
+    if(!(await isAdminForRoster()))return status("rosterStatus","Accès refusé : seuls les administrateurs peuvent importer des gardiens.",true);
+    btn.disabled=true;
+    const client=window.feSupabase, selected=rosterRows.filter(x=>x.residenceId&&!x.review);
+    let added=0,updated=0,linked=0,errors=0;
+    for(const item of selected){
+      try{
+        let contact=null;
+        if(item.email){
+          const q=await client.from("contacts").select("id,nom,prenom,email,telephone,fonction").ilike("email",item.email).limit(2);
+          if(q.error)throw q.error;
+          if(q.data?.length===1)contact=q.data[0];
+          else if(q.data?.length>1)throw new Error("Adresse e-mail en doublon");
+        }
+        if(!contact&&item.phone){
+          const q=await client.from("contacts").select("id,nom,prenom,email,telephone,fonction").eq("telephone",item.phone).limit(2);
+          if(q.error)throw q.error;
+          if(q.data?.length===1)contact=q.data[0];
+          else if(q.data?.length>1)throw new Error("Téléphone en doublon");
+        }
+        if(!contact){
+          const q=await client.from("contacts").select("id,nom,prenom,email,telephone,fonction").ilike("nom",item.guardian.name).limit(3);
+          if(q.error)throw q.error;
+          const same=(q.data||[]).filter(c=>!item.phone||!c.telephone||c.telephone===item.phone);
+          if(same.length===1)contact=same[0];
+          else if(same.length>1)throw new Error("Plusieurs contacts portent ce nom");
+        }
+        const nameParts=item.guardian.name.trim().split(/\\s+/);
+        const contactPayload={nom:nameParts.length>1?nameParts.slice(1).join(" "):nameParts[0],prenom:nameParts.length>1?nameParts[0]:"",email:item.email||null,telephone:item.phone||null,fonction:"gardien"};
+        if(contact){
+          const patch={};
+          if(!contact.email&&contactPayload.email)patch.email=contactPayload.email;
+          if(!contact.telephone&&contactPayload.telephone)patch.telephone=contactPayload.telephone;
+          if(!contact.fonction)patch.fonction="gardien";
+          if(Object.keys(patch).length){
+            const u=await client.from("contacts").update(patch).eq("id",contact.id);
+            if(u.error)throw u.error;updated++;
+          }
+        }else{
+          const ins=await client.from("contacts").insert(contactPayload).select("id").single();
+          if(ins.error)throw ins.error;contact={id:ins.data.id};added++;
+        }
+        const link=await client.from("residence_contacts").upsert({residence_id:item.residenceId,contact_id:contact.id,role_contact:"gardien",principal:true},{onConflict:"residence_id,contact_id,role_contact",ignoreDuplicates:true});
+        if(link.error)throw link.error;linked++;
+      }catch(err){errors++;console.error("Import gardien",item.guardian.name,err);}
+    }
+    status("rosterStatus","Fusion terminée : "+added+" nouveau(x) contact(s), "+updated+" contact(s) actualisé(s), "+linked+" association(s) traitée(s), "+errors+" erreur(s). Les anciens gardiens ont été conservés.",errors>0);
+    btn.disabled=false;
+  }
+  $("analyzeRosterBtn")?.addEventListener("click",async()=>{
+    if(!(await isAdminForRoster()))return status("rosterStatus","Accès refusé : cette fonction est réservée aux administrateurs.",true);
+    const bailleurId=$("rosterBailleur").value,file=$("rosterFile").files?.[0];
+    if(!bailleurId)return status("rosterStatus","Choisissez d’abord le bailleur concerné.",true);
+    if(!file)return status("rosterStatus","Sélectionnez un fichier Excel (.xlsx ou .xls).",true);
+    $("analyzeRosterBtn").disabled=true;
+    try{
+      status("rosterStatus","Lecture des onglets et détection des colonnes…");
+      const parsed=await analyzeRosterWorkbook(file);
+      if(!parsed.items.length)throw new Error("Aucun gardien associé à une résidence n’a été détecté dans ce fichier.");
+      const {data:sites,error}=await window.feSupabase.from("residences").select("id,code_residence,nom,adresse,commune").eq("bailleur_id",bailleurId).eq("actif",true);
+      if(error)throw error;
+      rosterRows=parsed.items.map(item=>{
+        const name=normRoster(item.residenceName),commune=normRoster(item.commune),address=normRoster(item.address);
+        let matches=(sites||[]).filter(s=>normRoster(s.nom)===name);
+        if(!matches.length&&address)matches=(sites||[]).filter(s=>normRoster(s.adresse)===address);
+        if(matches.length>1&&commune)matches=matches.filter(s=>normRoster(s.commune)===commune);
+        return {...item,residenceId:matches.length===1?matches[0].id:null,siteLabel:matches.length===1?matches[0].nom:"",review:item.review||matches.length>1};
+      });
+      renderRosterPreview();
+      status("rosterStatus",parsed.items.length+" ligne(s) analysée(s). "+(parsed.skipped.length?parsed.skipped.length+" onglet(s) ignoré(s) faute de colonnes reconnues.":"Tous les onglets contenant les colonnes attendues ont été analysés.") );
+    }catch(err){status("rosterStatus","Analyse impossible : "+err.message,true);}
+    finally{$("analyzeRosterBtn").disabled=false;}
+  });
+  loadRosterBailleurs();
+\n  renderFiles();renderHistory();loadBailleurs();
 })();
