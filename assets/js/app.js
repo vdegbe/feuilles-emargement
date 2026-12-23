@@ -236,6 +236,71 @@
     parts.push("--"+boundary+"--","");
     return parts.join("\r\n");
   }
+  // Enregistre les gardiens saisis manuellement après validation du brouillon.
+  async function persistManualGuardians(){
+    const client=window.feSupabase, site=matchData?.site;
+    if(!client||!site?.id)throw new Error("Résidence non confirmée : enregistrement impossible.");
+    const {data:{session}}=await client.auth.getSession();
+    if(!session)throw new Error("Session expirée.");
+    const profile=await client.from("profils").select("role,actif").eq("id",session.user.id).maybeSingle();
+    if(profile.error||profile.data?.actif!==true||profile.data?.role!=="administrateur"){
+      throw new Error("Seul un administrateur peut enregistrer les gardiens dans le référentiel. Le brouillon pourra tout de même être téléchargé.");
+    }
+
+    const names=matchData.guardians?.length
+      ? matchData.guardians.map(fullName).filter(Boolean)
+      : $("gardienNom").value.split(/[;\\n]+/).map(x=>x.trim()).filter(Boolean);
+    const emails=$("gardienEmail").value.split(/[;,\\s]+/).map(x=>x.trim().toLowerCase()).filter(Boolean);
+    if(!names.length)throw new Error("Aucun nom de gardien à enregistrer.");
+    if(emails.some(email=>!validEmail(email)))throw new Error("Une adresse e-mail de gardien n’est pas valide.");
+    if(names.length!==emails.length)throw new Error("Le nombre de noms et d’adresses e-mail ne correspond pas. Aucun gardien n’a été enregistré pour éviter une mauvaise association.");
+
+    let created=0, completed=0, linked=0, unchanged=0;
+    for(let i=0;i<names.length;i++){
+      const name=names[i], email=emails[i];
+      let contact=null;
+      const byEmail=await client.from("contacts").select("id,nom,prenom,email,telephone,fonction").ilike("email",email).limit(2);
+      if(byEmail.error)throw byEmail.error;
+      if(byEmail.data?.length===1)contact=byEmail.data[0];
+      else if(byEmail.data?.length>1)throw new Error("Cette adresse e-mail correspond à plusieurs contacts : "+email);
+
+      if(!contact){
+        const byName=await client.from("contacts").select("id,nom,prenom,email,telephone,fonction").limit(1000);
+        if(byName.error)throw byName.error;
+        const target=normRoster(name);
+        const matches=(byName.data||[]).filter(c=>normRoster(fullName(c))===target || normRoster(c.nom)===target);
+        if(matches.length===1)contact=matches[0];
+        else if(matches.length>1)throw new Error("Plusieurs contacts portent le nom « "+name+" ». Vérification manuelle nécessaire.");
+      }
+
+      if(contact){
+        const patch={};
+        if(!String(contact.email||"").trim())patch.email=email;
+        if(!String(contact.fonction||"").trim())patch.fonction="Gardien";
+        if(Object.keys(patch).length){
+          const update=await client.from("contacts").update(patch).eq("id",contact.id);
+          if(update.error)throw update.error;
+          completed++;
+        }else if(String(contact.email||"").trim().toLowerCase()!==email){
+          // Ne jamais écraser silencieusement une adresse déjà renseignée.
+          throw new Error("Le contact « "+name+" » possède déjà une autre adresse e-mail. Aucune modification automatique n’a été faite.");
+        }else unchanged++;
+      }else{
+        const insert=await client.from("contacts").insert({nom:name,prenom:"",email,fonction:"Gardien"}).select("id").single();
+        if(insert.error)throw insert.error;
+        contact={id:insert.data.id};created++;
+      }
+
+      const association=await client.from("residence_contacts").upsert(
+        {residence_id:site.id,contact_id:contact.id,role_contact:"gardien",principal:i===0},
+        {onConflict:"residence_id,contact_id,role_contact",ignoreDuplicates:true}
+      );
+      if(association.error)throw association.error;
+      linked++;
+    }
+    return {created,completed,linked,unchanged};
+  }
+
   $("prepareBtn")?.addEventListener("click",async()=>{
     if(!analysisReady||!matchData)return status("mailStatus","Analysez d’abord les deux PDF et confirmez les destinataires.",true);
     if(!picked.FE||!picked.RA||!picked.CSV)return status("mailStatus","Les trois pièces jointes sont obligatoires : FE, RA et fichier Excel ou CSV.",true);
@@ -245,10 +310,18 @@
     $("prepareBtn").disabled=true;status("mailStatus","Création du fichier de brouillon Outlook avec les pièces jointes…");
     try{
       const blob=new Blob([await buildEml()],{type:"message/rfc822;charset=utf-8"});
+      let syncMessage="";
+      try{
+        const saved=await persistManualGuardians();
+        syncMessage=" Référentiel Supabase mis à jour : "+saved.created+" nouveau(x) gardien(s), "+saved.completed+" fiche(s) complétée(s), "+saved.linked+" association(s) vérifiée(s).";
+      }catch(syncError){
+        console.warn("Mémorisation du gardien non effectuée :",syncError);
+        syncMessage=" Attention : le brouillon est prêt, mais le référentiel n’a pas été mis à jour : "+syncError.message;
+      }
       const url=URL.createObjectURL(blob),link=document.createElement("a");
       link.href=url;link.download="Brouillon_"+matchData.site.code_residence+"_FE_RA.eml";
       document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
-      status("mailStatus","Brouillon .eml téléchargé avec tous les gardiens en destinataires, les référents/MP en copie et les pièces jointes. Ouvrez-le dans Outlook, vérifiez puis envoyez manuellement.");
+      status("mailStatus","Brouillon .eml téléchargé avec les pièces jointes. Ouvrez-le dans Outlook, vérifiez puis envoyez manuellement."+syncMessage);
     }catch(error){status("mailStatus","Impossible de créer le brouillon : "+error.message,true);}
     finally{$("prepareBtn").disabled=false;}
   });
