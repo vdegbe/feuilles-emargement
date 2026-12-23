@@ -81,3 +81,6 @@ input,select,textarea{width:100%;padding:11px 12px;border:1px solid #dedee4;bord
 /* Import du référentiel des gardiens */
 .roster-controls{display:grid;grid-template-columns:1fr 1.4fr;gap:14px}.roster-controls label{display:flex;flex-direction:column;gap:7px;font-size:12px;font-weight:700}.roster-preview{margin-top:20px;border:1px solid var(--line);border-radius:12px;padding:16px;overflow-x:auto}.roster-summary{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 14px}.roster-pill{padding:7px 10px;border-radius:20px;background:#f4f4f6;font-size:11px;font-weight:700}.roster-table{width:100%;border-collapse:collapse;font-size:11px}.roster-table th,.roster-table td{padding:9px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}.roster-table th{color:var(--muted);white-space:nowrap}.roster-status{font-weight:700}.roster-status.ok{color:#26734d}.roster-status.warn{color:#9a6b13}.roster-status.bad{color:#b42336}.roster-actions{margin-top:15px;display:flex;gap:10px;flex-wrap:wrap}
 @media(max-width:700px){.roster-controls{grid-template-columns:1fr}.roster-preview{padding:10px}}
+
+/* Logo officiel BHP */
+.brand-logo{width:58px;height:auto;max-height:42px;object-fit:contain;display:block;border-radius:3px}.login-brand-image{display:block;width:74px;height:53px;object-fit:contain;margin:0 0 24px;border-radius:3px}
