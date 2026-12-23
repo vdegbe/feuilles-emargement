@@ -320,3 +320,49 @@ footer span:first-child { color: #4a4b51; font-weight: 800; letter-spacing: .06e
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
 }
+
+
+/* Palette adoucie : rouge brique discret, moins fatigant à l'écran */
+:root {
+  --red: #b85b50;
+  --red-dark: #98483f;
+  --red-soft: #f7eeec;
+  --shadow-card: 0 7px 22px rgba(27, 28, 33, .045);
+}
+.eyebrow { color: #a65349; }
+.brand-mark, .login-brand { background: #b85b50; }
+.welcome-icon, .step-number, .upload-icon {
+  background: #f7eeec;
+  color: #a65349;
+}
+.steps a:hover, .steps a:focus-visible {
+  border-color: #c98b83;
+  background: #f7eeec;
+  color: #98483f;
+}
+.upload-card { border-color: #d9b8b3; }
+.upload-card:hover {
+  border-color: #b85b50;
+  background: #fcf7f6;
+}
+input:focus, select:focus, textarea:focus {
+  border-color: #b85b50;
+  box-shadow: 0 0 0 3px rgba(184,91,80,.10);
+}
+.btn-primary {
+  background: #b85b50;
+  box-shadow: 0 2px 6px rgba(130,65,58,.10);
+}
+.btn-primary:hover {
+  background: #98483f;
+  box-shadow: 0 4px 10px rgba(130,65,58,.14);
+}
+.btn:focus-visible, .logout-btn:focus-visible, .steps a:focus-visible {
+  outline-color: rgba(184,91,80,.20);
+}
+.login-screen {
+  background:
+    radial-gradient(circle at 15% 15%, rgba(184,91,80,.055), transparent 28rem),
+    linear-gradient(145deg, #f8f8f9, #eeeeef);
+}
+.notice { border-color: #eee2df; }
