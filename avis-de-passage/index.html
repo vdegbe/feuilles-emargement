@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#a71930" />
+  <title>BHP · Avis de passage</title>
+  <link rel="stylesheet" href="./src/style.css" />
+  <script type="importmap">
+  {
+    "imports": {
+      "jszip": "https://esm.sh/jszip@3.10.2",
+      "docx-preview": "https://esm.sh/docx-preview@0.4.1",
+      "xlsx": "https://esm.sh/xlsx@0.18.5"
+    }
+  }
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script>
+    (async () => {
+      const client = window.supabase.createClient(
+        "https://nyorxtfkvdrtbuqcjirl.supabase.co",
+        "sb_publishable_SUwiOloQrjCQh33L_2euJg_sp_E6XH-"
+      );
+      const { data: { session } } = await client.auth.getSession();
+      if (!session) {
+        const next = encodeURIComponent(location.pathname + location.search);
+        location.replace("../index.html?next=" + next);
+        return;
+      }
+      const { data: profile, error } = await client.from("profils").select("actif").eq("id", session.user.id).maybeSingle();
+      if (error || !profile || profile.actif !== true) {
+        await client.auth.signOut();
+        location.replace("../index.html");
+        return;
+      }
+      document.documentElement.dataset.authReady = "true";
+      document.getElementById("auth-gate").hidden = true;
+      document.getElementById("app").hidden = false;
+      import("./src/main.js");
+    })().catch(() => { location.replace("../index.html"); });
+  </script>
+</head>
+<body>
+  <div id="auth-gate" style="max-width:640px;margin:12vh auto;padding:24px;font:16px system-ui;color:#25252b">
+    <strong>Vérification de votre session BHP…</strong>
+    <p>Cette zone est réservée aux collaborateurs autorisés.</p>
+  </div>
+  <div id="app" hidden>
+    <header class="masthead">
+      <p style="font:700 12px system-ui;letter-spacing:.14em;color:#a71930;margin:0 0 8px">BHP · ESPACE OPÉRATIONNEL</p>
+      <h1>Avis de passage</h1>
+      <p>Choisissez le bailleur, importez son Excel : les avis sont préparés et imprimés dans l'ordre du fichier.</p>
+      <p style="margin-top:14px"><a href="../index.html" style="color:#a71930;font-weight:700">← Retour à FEUILLES D’ÉMARGEMENT</a></p>
+    </header>
+    <div class="work">
+      <div class="col">
+        <section class="card" aria-labelledby="h1">
+          <h2 id="h1"><span class="n">1</span>Bailleur</h2>
+          <div class="line"><select id="profile" aria-label="Bailleur"></select><button id="p-new" class="btn" type="button">Nouveau</button><button id="p-edit" class="btn" type="button">Modifier</button></div>
+          <p id="p-info" class="muted"></p>
+        </section>
+        <section class="card" aria-labelledby="h2">
+          <h2 id="h2"><span class="n">2</span>Données</h2>
+          <div id="intake" class="intake" tabindex="0"><span class="crop tl"></span><span class="crop tr"></span><span class="crop bl"></span><span class="crop br"></span><div class="intake-body"><strong>Déposez l'Excel ici</strong><button id="x-pick" class="btn solid" type="button">Choisir un fichier Excel</button></div></div>
+          <input id="x-file" type="file" accept=".xlsx,.xlsm,.xls,.csv" hidden />
+          <div id="x-loaded" hidden><div class="line"><b id="x-name"></b><label class="field">Feuille <select id="x-sheet"></select></label><button id="x-change" class="btn ghost" type="button">Changer de fichier</button></div><details id="cols"><summary id="cols-sum">Colonnes</summary><div id="cols-body" class="cols-body"></div></details></div>
+        </section>
+        <section class="card list-card" aria-labelledby="h3" id="s3" hidden>
+          <h2 id="h3"><span class="n">3</span>Avis à imprimer</h2><p id="summary" class="muted"></p><div id="list" class="list"></div>
+          <div class="runbar"><button id="print" class="btn solid big" type="button">Imprimer</button><button id="dl" class="btn big" type="button">Télécharger les avis</button></div>
+          <div id="status" class="status" role="status" hidden></div>
+        </section>
+      </div>
+      <aside class="preview" aria-label="Aperçu"><div class="preview-head" id="pv-title">Aperçu</div><div id="preview" class="preview-body"><p class="muted pad">Cliquez sur un avis pour le voir ici.</p></div></aside>
+    </div>
+  </div>
+  <dialog id="fmt"><div class="fmt"><h2>Télécharger en…</h2><p class="muted" id="fmt-info"></p><button id="fmt-word" class="choice" type="button"><b>Word (.docx)</b><span>Une archive .zip avec un fichier par avis, modifiable dans Word.</span></button><button id="fmt-pdf" class="choice" type="button"><b>PDF</b><span>Un seul fichier avec tous les avis. Choisissez « Enregistrer au format PDF » comme imprimante.</span></button><button id="fmt-cancel" class="btn" type="button">Annuler</button></div></dialog>
+  <dialog id="dlg"><form method="dialog" id="pf"><h2 id="dlg-title">Bailleur</h2><label class="field col2">Nom du bailleur <input id="f-name" required placeholder="Ex. Drancy Demain" /></label>
+    <fieldset><legend>Logos</legend><div class="logos"><div><span>Logo entité (à gauche)</span><img id="f-l1-img" alt="" /><input id="f-l1" type="file" accept="image/png,image/jpeg,image/gif" /></div><div><span>Logo client (à droite)</span><img id="f-l2-img" alt="" /><input id="f-l2" type="file" accept="image/png,image/jpeg,image/gif" /></div></div></fieldset>
+    <fieldset><legend>Modèles Word</legend><p class="muted">Chaque modèle est utilisé pour le type d'intervention et le passage indiqués.</p><div id="f-tpls"></div><button type="button" id="f-addtpl" class="btn sm">Ajouter un modèle Word</button><input id="f-tplfile" type="file" accept=".docx" multiple hidden /></fieldset>
+    <fieldset><legend>Horaires par créneau</legend><textarea id="f-hor" rows="4" spellcheck="false"></textarea><p class="muted">Une ligne par créneau : <code>NOM = texte affiché</code></p></fieldset>
+    <fieldset><legend>Colonnes de l'Excel</legend><p class="muted">Nom de la colonne dans le fichier de ce bailleur. Laissez vide pour garder le nom habituel.</p><div id="f-cols" class="cols-grid"></div></fieldset>
+    <div class="dlg-actions"><button type="button" id="f-del" class="btn ghost danger">Supprimer ce bailleur</button><span class="spacer"></span><button type="button" id="f-cancel" class="btn">Annuler</button><button type="submit" id="f-save" class="btn solid">Enregistrer</button></div>
+  </form></dialog>
+  <div id="style-store" hidden></div><div id="measure" aria-hidden="true"></div><div id="print-root" aria-hidden="true"></div>
+</body></html>
