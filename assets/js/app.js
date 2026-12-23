@@ -261,8 +261,13 @@
       let contact=null;
       const byEmail=await client.from("contacts").select("id,nom,prenom,email,telephone,fonction").ilike("email",email).limit(2);
       if(byEmail.error)throw byEmail.error;
-      if(byEmail.data?.length===1)contact=byEmail.data[0];
-      else if(byEmail.data?.length>1)throw new Error("Cette adresse e-mail correspond à plusieurs contacts : "+email);
+      if(byEmail.data?.length===1){
+        contact=byEmail.data[0];
+        const storedName=normRoster(fullName(contact)||contact.nom);
+        if(storedName && storedName!==normRoster(name)){
+          throw new Error("L’adresse "+email+" est déjà associée à un autre nom (« "+fullName(contact)+" »). Vérification manuelle nécessaire.");
+        }
+      }else if(byEmail.data?.length>1)throw new Error("Cette adresse e-mail correspond à plusieurs contacts : "+email);
 
       if(!contact){
         const byName=await client.from("contacts").select("id,nom,prenom,email,telephone,fonction").limit(1000);
